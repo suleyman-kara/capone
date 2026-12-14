@@ -34,7 +34,7 @@ html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text);
 .chip.ok .dot { background: var(--ok); } .chip.warn .dot { background: var(--warn); } .chip.bad .dot { background: var(--bad); }
 .chip.t-ok { color: var(--ok); } .chip.t-warn { color: var(--warn); } .chip.t-bad { color: var(--bad); }
 
-.page { display: none; flex: 1; overflow: auto; padding: 22px; }
+.page { display: none; flex: 1; min-height: 0; overflow: auto; padding: 22px; }
 .page.active { display: block; }
 .empty { height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; color: var(--muted); }
 .empty h2 { color: var(--text); font-weight: 600; margin: 14px 0 4px; font-size: 18px; }
@@ -93,3 +93,48 @@ select { font: inherit; color: var(--text); background: #22252a; border: 1px sol
 kbd { font: 11px ui-monospace, Consolas, monospace; background: #22252a; border: 1px solid var(--line2); border-radius: 4px; padding: 0 4px; }
 .msg { font-size: 12px; color: var(--muted); min-height: 1em; margin: 0; white-space: pre-wrap; }
 .msg.err { color: var(--bad); }
+
+/* ---------------- Kayıtlar */
+.page.kayit { overflow: hidden; }
+.page.kayit.active { display: flex; flex-direction: column; }
+#kayitAlan { display: flex; flex-direction: column; gap: 14px; min-height: 0; flex: 1; }
+#kayitAlan[hidden] { display: none !important; }
+.ozet { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+.card.mini { display: flex; flex-direction: column; gap: 2px; padding: 14px 16px; }
+.card.mini h3 { margin-bottom: 6px; }
+.card.mini b { font-size: 22px; font-weight: 600; }
+.card.mini span { color: var(--muted); font-size: 12px; }
+.card.mini .yol { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; direction: rtl; text-align: left; }
+.arac { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.arac .bosluk { flex: 1; }
+.btn.danger { color: #ffb4ab; border-color: #5a2a26; background: #2a1715; }
+.btn.danger:hover:not(:disabled) { background: #3a1d1a; }
+.ilerleme { display: flex; flex-direction: column; gap: 8px; }
+.ilerleme .ust { display: flex; align-items: center; gap: 12px; }
+.ilerleme .ust b { flex: 1; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ilerleme .ust span { color: var(--muted); font-variant-numeric: tabular-nums; }
+.ilerleme .ust.alt span:first-child { flex: 1; }
+.cubuk { height: 6px; border-radius: 99px; background: #23262b; overflow: hidden; }
+.cubuk i { display: block; height: 100%; width: 0; background: var(--accent); transition: width .25s linear; }
+.cubuk.toplam i { background: var(--ok); }
+.tablo-kap { flex: 1; min-height: 0; overflow: auto; border: 1px solid var(--line); border-radius: 14px; background: var(--panel); }
+.tablo { width: 100%; border-collapse: collapse; font-size: 13px; }
+.tablo th { position: sticky; top: 0; background: #1b1d21; text-align: left; font-weight: 600; color: var(--muted); font-size: 11px;
+  text-transform: uppercase; letter-spacing: .08em; padding: 10px 12px; border-bottom: 1px solid var(--line); z-index: 1; }
+.tablo td { padding: 8px 12px; border-bottom: 1px solid #1f2125; white-space: nowrap; }
+.tablo tr.gun td { background: #141518; color: var(--muted); font-size: 12px; font-weight: 600; padding: 7px 12px; }
+.tablo tbody tr:not(.gun):hover td { background: #1d2024; }
+.tablo .c { width: 34px; text-align: center; } .tablo .r { text-align: right; font-variant-numeric: tabular-nums; }
+.tablo .ad { display: flex; align-items: center; gap: 9px; }
+.tablo .tur { font-size: 10px; font-weight: 700; padding: 2px 6px; border-radius: 5px; background: #23262b; color: var(--muted); }
+.tablo .tur.v { background: #3a1f19; color: #ffb09c; }
+.durum-ok { color: var(--ok); } .durum-yok { color: var(--warn); }
+.link { background: none; border: 0; color: var(--muted); cursor: pointer; font: inherit; padding: 0; }
+.link:hover { color: var(--text); text-decoration: underline; }
+.empty.kucuk { height: auto; padding: 40px; }
+.empty a { color: var(--text); }
+.modal { position: fixed; inset: 0; background: rgba(0,0,0,.55); display: flex; align-items: center; justify-content: center; z-index: 50; }
+.modal .kutu { background: var(--panel); border: 1px solid var(--line2); border-radius: 16px; padding: 22px 24px; width: min(440px, 90vw); box-shadow: 0 20px 60px rgba(0,0,0,.5); }
+.modal h2 { margin: 0 0 8px; font-size: 17px; }
+.modal p { margin: 0 0 18px; color: var(--muted); white-space: pre-wrap; line-height: 1.5; }
+.modal .dugmeler { display: flex; justify-content: flex-end; gap: 10px; }

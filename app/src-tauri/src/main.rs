@@ -4,6 +4,7 @@
 
 mod adb;
 mod device;
+mod kayitlar;
 mod scrcpy;
 
 use adb::{Adb, Cihaz, Izleyici};
@@ -20,6 +21,8 @@ struct Uygulama {
     izleyici: Arc<Izleyici>,
     yayin: scrcpy::Yayin,
     jar: Option<PathBuf>,
+    aktarim: kayitlar::Aktarim,
+    kayit_kok: PathBuf,
 }
 
 impl Uygulama {
@@ -143,6 +146,40 @@ async fn kamera_ac(u: State<'_, Uygulama>, kip: String) -> Result<(), String> {
     Ok(())
 }
 
+// ------------------------------------------------------------------ kayıtlar
+
+#[tauri::command]
+async fn kayit_listesi(u: State<'_, Uygulama>) -> Result<kayitlar::Liste, String> {
+    let c = u.secili()?;
+    let l = kayitlar::listele(u.adb()?, &c.seri, &u.kayit_kok).await?;
+    Ok(kayitlar::Liste { kayitlar: l, klasor: u.kayit_kok.display().to_string(), pc_bos: kayitlar::disk_bos(&u.kayit_kok) })
+}
+
+#[tauri::command]
+async fn kayit_aktar(app: AppHandle, u: State<'_, Uygulama>, adlar: Option<Vec<String>>, sil: bool) -> Result<kayitlar::Sonuc, String> {
+    let c = u.secili()?;
+    u.aktarim.aktar(&app, u.adb()?, &c.seri, &u.kayit_kok, adlar, sil).await
+}
+
+#[tauri::command]
+fn aktarim_iptal(u: State<'_, Uygulama>) {
+    u.aktarim.iptal_et();
+}
+
+#[tauri::command]
+async fn kayit_sil(u: State<'_, Uygulama>, adlar: Vec<String>) -> Result<kayitlar::Sonuc, String> {
+    if u.aktarim.suruyor() {
+        return Err("Aktarım sürerken silinemez".into());
+    }
+    let c = u.secili()?;
+    kayitlar::aktarilanlari_sil(u.adb()?, &c.seri, &u.kayit_kok, &adlar).await
+}
+
+#[tauri::command]
+fn klasor_ac(u: State<'_, Uygulama>, gun: Option<String>, ad: Option<String>) -> Result<(), String> {
+    kayitlar::gezginde_ac(&u.kayit_kok, gun.as_deref(), ad.as_deref())
+}
+
 fn main() {
     tauri::Builder::default()
         .setup(|app| {
@@ -154,7 +191,14 @@ fn main() {
                 None => eprintln!("adb.exe bulunamadı"),
             }
             let jar = kaynak_bul(&handle, "scrcpy-server");
-            app.manage(Uygulama { adb, izleyici, yayin: scrcpy::Yayin::default(), jar });
+            app.manage(Uygulama {
+                adb,
+                izleyici,
+                yayin: scrcpy::Yayin::default(),
+                jar,
+                aktarim: kayitlar::Aktarim::default(),
+                kayit_kok: kayitlar::kok_klasor(),
+            });
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
@@ -166,7 +210,12 @@ fn main() {
             dokun,
             tus,
             ekran_gucu,
-            kamera_ac
+            kamera_ac,
+            kayit_listesi,
+            kayit_aktar,
+            aktarim_iptal,
+            kayit_sil,
+            klasor_ac
         ])
         .build(tauri::generate_context!())
         .expect("uygulama başlatılamadı")
@@ -176,6 +225,7 @@ fn main() {
                 if let Some(adb) = &u.adb {
                     tauri::async_runtime::block_on(u.yayin.durdur(adb));
                 }
+                u.aktarim.iptal_et();
                 u.izleyici.durdur();
             }
         });

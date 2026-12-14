@@ -88,7 +88,7 @@ powershell -ExecutionPolicy Bypass -File .\telefon.ps1 Capone
 ```
 Derlenmiş sürüm varsa onu açar, yoksa derleyip açar (Rust ve MSVC Build Tools gerekli).
 
-**Şu an çalışanlar (aşama 0–2):**
+**Şu an çalışanlar (aşama 0–3):**
 
 | Özellik | Açıklama |
 |---|---|
@@ -99,8 +99,10 @@ Derlenmiş sürüm varsa onu açar, yoksa derleyip açar (Rust ve MSVC Build Too
 | Kamera butonları | Fotoğraf modu, Video modu, **Çek / Kaydı başlat-durdur** (`Space`), Geri (`Esc`), Ana ekran, Uyandır |
 | Ekranı kapat | Yayın sürerken telefonun ekranını kapatır; kayıt ve yayın sürer, pil harcaması azalır |
 | Otomatik başlat | Telefon takılınca canlı görüntü kendiliğinden başlar (ayarlar hatırlanır) |
+| Kayıtlar | Telefondaki fotoğraf ve videolar gün gün; hangilerinin PC'de olduğu (✓), **Yenileri PC'ye aktar** (ilerleme, hız, kalan süre, İptal), seçilenleri aktar, Dosya Gezgini'nde göster |
+| Güvenli silme | **Seçilenleri telefondan sil** ya da "Aktardıktan sonra telefondan sil". Her iki yol da onay ister; bir dosya ancak PC'deki kopyasının boyutu silmeden hemen önce doğrulanırsa silinir |
 
-Sıradakiler: Kayıtlar (aktarma), Bakım (temizlik, pil testi), Konsol, stand ekleri, tek `.exe` paketi.
+Sıradakiler: Bakım (temizlik, pil testi), Konsol, stand ekleri, tek `.exe` paketi.
 
 Arka planda açık kaynaklı [scrcpy](https://github.com/Genymobile/scrcpy) v5.1'in sunucu dosyası kullanılıyor (`app/src-tauri/resources/scrcpy-server`, SHA-256 `7adb82c9…1739`). Telefona hiçbir uygulama yüklenmiyor; yayın sırasında geçici olarak çalışıp kapanıyor, uygulama kapanınca tünelleri de temizleniyor.
 
@@ -168,7 +170,7 @@ powershell -ExecutionPolicy Bypass -File .\telefon.ps1 PilRaporu
 - **`telefon.ps1 GeriYukle`:** sıfırlama yapmadan, veriler silinmeden her şeyi geri getirir.
 
 ## Fotoğrafları aktarma
-En kolayı: `.\telefon.ps1 Aktar` (Capone'un Kayıtlar sekmesi aşama 3'te geliyor). Dosyalar `Kayitlar\YYYY-AA-GG\` klasörüne kopyalanır, daha önce aktarılanlar atlanır. Silme seçeneği yalnızca bilgisayardaki kopyanın boyutu doğrulandıktan sonra siler.
+En kolayı: Capone'un **Kayıtlar** sekmesi ya da `.\telefon.ps1 Aktar`. Dosyalar `Kayitlar\YYYY-AA-GG\` klasörüne kopyalanır, daha önce aktarılanlar atlanır. Silme seçeneği yalnızca bilgisayardaki kopyanın boyutu doğrulandıktan sonra siler.
 Elle yapmak istersen: telefonu kabloyla bağla, bildirimden **"Dosya aktarımı"**nı seç. Dosyalar `Bu Bilgisayar > Galaxy A42 5G > Phone > DCIM > Camera` klasöründe.
 
 ## Dikkat edilecekler

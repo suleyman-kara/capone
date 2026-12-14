@@ -85,7 +85,41 @@
       </div>
     </section>
 
-    <section class="page" id="p-kayitlar"><div class="empty"><h2>Kayıtlar</h2><p>Aşama 3'te: telefondaki fotoğraf ve videolar, PC'ye aktarma.</p></div></section>
+    <section class="page kayit" id="p-kayitlar">
+      <div class="empty" id="kayitBos"><h2>Telefon bağlı değil</h2><p>Kayıtlar telefon bağlanınca listelenir. PC'deki kayıtlar her zaman <a href="#" id="kokAc0">kayıt klasöründe</a>.</p></div>
+      <div id="kayitAlan" hidden>
+        <div class="ozet">
+          <div class="card mini"><h3>Telefonda</h3><b id="oTel">–</b><span id="oTelAlt"></span></div>
+          <div class="card mini"><h3>Aktarılmamış</h3><b id="oYeni">–</b><span id="oYeniAlt"></span></div>
+          <div class="card mini"><h3>PC'de boş alan</h3><b id="oPc">–</b><span id="oKlasor" class="yol"></span></div>
+        </div>
+
+        <div class="arac">
+          <button class="btn primary" id="btnAktar">Yenileri PC'ye aktar</button>
+          <label class="chk"><input type="checkbox" id="aktarSil"> Aktardıktan sonra telefondan sil</label>
+          <span class="bosluk"></span>
+          <button class="btn" id="btnKokAc">Klasörü aç</button>
+          <button class="btn" id="btnYenile">Yenile</button>
+          <button class="btn danger" id="btnSil" disabled>Seçilenleri telefondan sil</button>
+        </div>
+
+        <div class="card ilerleme" id="ilerleme" hidden>
+          <div class="ust"><b id="iDosya"></b><span id="iSayi"></span></div>
+          <div class="cubuk"><i id="iBarDosya"></i></div>
+          <div class="cubuk toplam"><i id="iBarToplam"></i></div>
+          <div class="ust alt"><span id="iToplam"></span><span id="iHiz"></span><button class="btn" id="btnIptal">İptal</button></div>
+        </div>
+        <p class="msg" id="kMsg"></p>
+
+        <div class="tablo-kap">
+          <table class="tablo">
+            <thead><tr><th class="c"><input type="checkbox" id="hepsi" title="Tümünü seç"></th><th>Dosya</th><th class="r">Boyut</th><th>Tarih</th><th>Durum</th><th></th></tr></thead>
+            <tbody id="kayitGovde"></tbody>
+          </table>
+          <div class="empty kucuk" id="kayitYok" hidden><p>Telefonda kayıt yok.</p></div>
+        </div>
+      </div>
+    </section>
     <section class="page" id="p-bakim">
       <div class="empty" id="bakimBos"><h2>Telefon bağlı değil</h2><p>Durum bilgileri telefon bağlanınca görünür.</p></div>
       <div class="cards" id="kartlar" hidden>
@@ -125,6 +159,13 @@
       </div>
     </section>
     <section class="page" id="p-konsol"><div class="empty"><h2>Konsol</h2><p>Aşama 5'te: adb shell komut satırı ve uygulama günlüğü.</p></div></section>
+  </div>
+</div>
+<div class="modal" id="modal" hidden>
+  <div class="kutu">
+    <h2 id="mBaslik"></h2>
+    <p id="mMetin"></p>
+    <div class="dugmeler"><button class="btn" id="mVazgec">Vazgeç</button><button class="btn danger" id="mTamam">Tamam</button></div>
   </div>
 </div>
 <script src="app.js"></script>

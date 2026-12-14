@@ -14,6 +14,7 @@ function sekmeAc(ad) {
   document.querySelectorAll('.tab').forEach((x) => x.classList.toggle('active', x.dataset.tab === ad));
   document.querySelectorAll('.page').forEach((p) => p.classList.toggle('active', p.id === 'p-' + ad));
   ayar.koy('sekme', ad);
+  if (ad === 'kayitlar') setTimeout(() => hazirMi() && kayitYenile(), 0);
 }
 document.querySelectorAll('.tab').forEach((b) => b.addEventListener('click', () => sekmeAc(b.dataset.tab)));
 sekmeAc(ayar.al('sekme', 'canli'));
@@ -51,6 +52,10 @@ function baglantiGoster() {
   $('canliAlan').hidden = hazir.length === 0;
   $('bakimBos').hidden = hazir.length > 0;
   $('kartlar').hidden = hazir.length === 0;
+  $('kayitBos').hidden = hazir.length > 0;
+  $('kayitAlan').hidden = hazir.length === 0;
+  if (hazir.length && !kayitYuklendi && $('p-kayitlar').classList.contains('active')) kayitYenile();
+  if (!hazir.length) kayitYuklendi = false;
   if (!hazir.length) {
     $('bosBaslik').textContent = izinBekleyen ? 'Telefonda izin ver' : 'Telefon bekleniyor';
     $('bosMetin').textContent = izinBekleyen
@@ -248,6 +253,153 @@ document.addEventListener('keydown', (e) => {
   if (['INPUT', 'SELECT', 'TEXTAREA'].includes(e.target.tagName)) return;
   if (e.code === 'Space') { e.preventDefault(); tus(25); }
   if (e.code === 'Escape') tus(4);
+});
+
+// ------------------------------------------------------------- onay penceresi
+function onayla(baslik, metin, tamam = 'Tamam') {
+  return new Promise((coz) => {
+    $('mBaslik').textContent = baslik; $('mMetin').textContent = metin; $('mTamam').textContent = tamam;
+    $('modal').hidden = false; $('mVazgec').focus();
+    const bitir = (v) => { $('modal').hidden = true; $('mTamam').onclick = $('mVazgec').onclick = null; document.removeEventListener('keydown', tus); coz(v); };
+    const tus = (e) => { if (e.key === 'Escape') { e.stopPropagation(); bitir(false); } };
+    $('mTamam').onclick = () => bitir(true);
+    $('mVazgec').onclick = () => bitir(false);
+    document.addEventListener('keydown', tus, true);
+  });
+}
+
+// ------------------------------------------------------------- kayıtlar
+let kayitlar = [], secili = new Set(), kayitYuklendi = false, aktariliyor = false;
+const insan = (b) => b >= 1e9 ? (b / 1e9).toFixed(1) + ' GB' : b >= 1e6 ? Math.round(b / 1e6) + ' MB' : Math.max(1, Math.round(b / 1e3)) + ' KB';
+const sureYaz = (s) => s >= 3600 ? Math.floor(s / 3600) + ' sa ' + Math.round(s % 3600 / 60) + ' dk' : s >= 60 ? Math.floor(s / 60) + ' dk ' + Math.round(s % 60) + ' sn' : Math.round(s) + ' sn';
+const kmsg = (t, hata) => { const m = $('kMsg'); m.textContent = t || ''; m.classList.toggle('err', !!hata); };
+const gunAdi = (g) => { const d = new Date(g + 'T12:00:00'); return isNaN(d) ? g : d.toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', year: 'numeric', weekday: 'long' }); };
+
+async function kayitYenile() {
+  if (aktariliyor) return;
+  try {
+    const l = await invoke('kayit_listesi');
+    kayitlar = l.kayitlar; kayitYuklendi = true;
+    const adlar = new Set(kayitlar.map((k) => k.ad));
+    for (const a of [...secili]) if (!adlar.has(a)) secili.delete(a);
+    $('oKlasor').textContent = l.klasor; $('oKlasor').title = l.klasor;
+    $('oPc').textContent = l.pc_bos != null ? insan(l.pc_bos) : '–';
+    kayitCiz();
+  } catch (e) { kmsg(String(e), true); }
+}
+
+function kayitCiz() {
+  const top = (l) => l.reduce((s, k) => s + k.boyut, 0);
+  const yeni = kayitlar.filter((k) => !k.aktarildi);
+  const vid = kayitlar.filter((k) => k.video).length;
+  $('oTel').textContent = kayitlar.length + ' dosya';
+  $('oTelAlt').textContent = insan(top(kayitlar)) + ' · ' + vid + ' video, ' + (kayitlar.length - vid) + ' fotoğraf';
+  $('oYeni').textContent = yeni.length ? yeni.length + ' dosya' : 'Hepsi PC\'de ✓';
+  $('oYeniAlt').textContent = yeni.length ? insan(top(yeni)) : '';
+
+  const g = $('kayitGovde'); g.textContent = '';
+  let sonGun = null;
+  for (const k of kayitlar) {
+    if (k.gun !== sonGun) {
+      sonGun = k.gun;
+      const tr = g.insertRow(); tr.className = 'gun';
+      const td = tr.insertCell(); td.colSpan = 6; td.textContent = gunAdi(k.gun);
+    }
+    const tr = g.insertRow();
+    const c0 = tr.insertCell(); c0.className = 'c';
+    const cb = document.createElement('input'); cb.type = 'checkbox'; cb.checked = secili.has(k.ad);
+    cb.onchange = () => { cb.checked ? secili.add(k.ad) : secili.delete(k.ad); seciliGuncelle(); };
+    c0.append(cb);
+    const c1 = tr.insertCell(); const ad = document.createElement('div'); ad.className = 'ad';
+    const tur = document.createElement('span'); tur.className = 'tur' + (k.video ? ' v' : ''); tur.textContent = k.video ? 'VİDEO' : 'FOTO';
+    ad.append(tur, document.createTextNode(k.ad)); c1.append(ad);
+    const c2 = tr.insertCell(); c2.className = 'r'; c2.textContent = insan(k.boyut);
+    tr.insertCell().textContent = new Date(k.zaman * 1000).toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' });
+    const c4 = tr.insertCell(); c4.className = k.aktarildi ? 'durum-ok' : 'durum-yok'; c4.textContent = k.aktarildi ? '✓ PC\'de' : 'Yalnız telefonda';
+    const c5 = tr.insertCell();
+    if (k.aktarildi) {
+      const b = document.createElement('button'); b.className = 'link'; b.textContent = 'Göster';
+      b.onclick = () => invoke('klasor_ac', { gun: k.gun, ad: k.ad }).catch((e) => kmsg(String(e), true));
+      c5.append(b);
+    }
+  }
+  $('kayitYok').hidden = kayitlar.length > 0;
+  seciliGuncelle();
+}
+
+function seciliGuncelle() {
+  const s = kayitlar.filter((k) => secili.has(k.ad));
+  $('hepsi').checked = kayitlar.length > 0 && s.length === kayitlar.length;
+  $('hepsi').indeterminate = s.length > 0 && s.length < kayitlar.length;
+  const silinebilir = s.filter((k) => k.aktarildi);
+  $('btnSil').disabled = aktariliyor || silinebilir.length === 0;
+  $('btnSil').textContent = silinebilir.length ? `Seçilenleri telefondan sil (${silinebilir.length})` : 'Seçilenleri telefondan sil';
+  const yeni = (s.length ? s : kayitlar).filter((k) => !k.aktarildi);
+  $('btnAktar').textContent = s.length ? (yeni.length ? `Seçilenleri aktar (${yeni.length})` : 'Seçilenler zaten PC\'de') : 'Yenileri PC\'ye aktar';
+  $('btnAktar').disabled = aktariliyor || (yeni.length === 0 && !(s.length && $('aktarSil').checked));
+}
+
+$('hepsi').onchange = () => { secili = new Set($('hepsi').checked ? kayitlar.map((k) => k.ad) : []); kayitCiz(); };
+$('btnYenile').onclick = () => { kmsg(''); kayitYenile(); };
+$('btnKokAc').onclick = $('kokAc0').onclick = (e) => { e.preventDefault?.(); invoke('klasor_ac', {}).catch((x) => kmsg(String(x), true)); };
+$('aktarSil').checked = ayar.al('aktarSil', false);
+$('aktarSil').onchange = () => { ayar.koy('aktarSil', $('aktarSil').checked); seciliGuncelle(); };
+
+$('btnAktar').onclick = async () => {
+  const s = kayitlar.filter((k) => secili.has(k.ad));
+  const hedef = s.length ? s : kayitlar;
+  const yeni = hedef.filter((k) => !k.aktarildi);
+  const sil = $('aktarSil').checked;
+  if (sil) {
+    const tum = hedef.length;
+    const ok = await onayla('Aktarıp telefondan silinsin mi?',
+      `${yeni.length} dosya (${insan(yeni.reduce((a, k) => a + k.boyut, 0))}) PC'ye kopyalanacak.\n` +
+      `Ardından PC'deki kopyasının boyutu doğrulanan ${tum} dosyaya kadar telefondan kalıcı olarak silinecek.\n` +
+      `Kopyalanamayan ya da doğrulanamayan dosyalar telefonda kalır.`, 'Aktar ve sil');
+    if (!ok) return;
+  }
+  aktariliyor = true; seciliGuncelle(); kmsg('');
+  $('ilerleme').hidden = false; $('btnIptal').disabled = false;
+  $('iDosya').textContent = 'Hazırlanıyor…'; $('iSayi').textContent = ''; $('iToplam').textContent = ''; $('iHiz').textContent = '';
+  $('iBarDosya').style.width = '0'; $('iBarToplam').style.width = '0';
+  try {
+    const r = await invoke('kayit_aktar', { adlar: s.length ? s.map((k) => k.ad) : null, sil });
+    const parca = [];
+    if (r.kopyalanan) parca.push(`${r.kopyalanan} dosya kopyalandı (${insan(r.bayt)}, ${sureYaz(r.sure)})`);
+    else if (!r.iptal) parca.push('Kopyalanacak yeni dosya yoktu');
+    if (sil) parca.push(`${r.silinen} dosya telefondan silindi`);
+    if (r.iptal) parca.push('Aktarım iptal edildi, yarım kalan dosya silindi');
+    kmsg(parca.join(' · ') + (r.hatalar.length ? '\n' + r.hatalar.join('\n') : ''), r.hatalar.length > 0);
+  } catch (e) { kmsg(String(e), true); }
+  aktariliyor = false; $('ilerleme').hidden = true; secili.clear();
+  kayitYenile(); durumYenile();
+};
+
+$('btnIptal').onclick = () => { $('btnIptal').disabled = true; $('iDosya').textContent = 'İptal ediliyor…'; invoke('aktarim_iptal'); };
+
+$('btnSil').onclick = async () => {
+  const l = kayitlar.filter((k) => secili.has(k.ad) && k.aktarildi);
+  if (!l.length) return;
+  const ok = await onayla('Telefondan silinsin mi?',
+    `${l.length} dosya (${insan(l.reduce((a, k) => a + k.boyut, 0))}) telefondan kalıcı olarak silinecek. Bu geri alınamaz.\n\n` +
+    `Silmeden hemen önce her dosyanın PC'deki kopyası boyutuyla yeniden doğrulanır; doğrulanamayan dosyaya dokunulmaz.`, 'Telefondan sil');
+  if (!ok) return;
+  try {
+    const r = await invoke('kayit_sil', { adlar: l.map((k) => k.ad) });
+    kmsg(`${r.silinen} dosya telefondan silindi` + (r.hatalar.length ? '\n' + r.hatalar.join('\n') : ''), r.hatalar.length > 0);
+  } catch (e) { kmsg(String(e), true); }
+  secili.clear(); kayitYenile(); durumYenile();
+};
+
+listen('aktarim', (e) => {
+  const p = e.payload;
+  $('iDosya').textContent = p.ad;
+  $('iSayi').textContent = `${p.i} / ${p.n}`;
+  $('iBarDosya').style.width = (p.dosya_boyut ? 100 * p.dosya_bayt / p.dosya_boyut : 0) + '%';
+  $('iBarToplam').style.width = (p.toplam_boyut ? 100 * p.toplam_bayt / p.toplam_boyut : 0) + '%';
+  $('iToplam').textContent = `${insan(p.toplam_bayt)} / ${insan(p.toplam_boyut)}`;
+  const kalan = p.hiz > 0 ? (p.toplam_boyut - p.toplam_bayt) / p.hiz : 0;
+  $('iHiz').textContent = p.hiz > 0 ? `${(p.hiz / 1e6).toFixed(1)} MB/sn · ${sureYaz(kalan)} kaldı` : '';
 });
 
 // ------------------------------------------------------------- başlangıç

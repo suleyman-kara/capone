@@ -57,7 +57,7 @@ Node sunucusunun yaptığı her şey Rust'a taşınır. Uygulama kapanınca tele
 
 Her aşama telefonla gerçek olarak test edilip ayrı commit olarak atılır.
 
-**Durum:** ✅ Aşama 0 · ✅ Aşama 1 · ✅ Aşama 2 · ⏳ Aşama 3
+**Durum:** ✅ Aşama 0 · ✅ Aşama 1 · ✅ Aşama 2 · ✅ Aşama 3 · ⏳ Aşama 4
 
 Geliştirme sırasında çalıştırmak için (repo kökünde `platform-tools/` olmalı, yoksa `.\telefon.ps1 Kurulum`):
 ```powershell
