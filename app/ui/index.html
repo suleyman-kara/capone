@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<title>Capone</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #0e0f11; color: #e8e6e1;
+    font: 15px "Segoe UI", system-ui, sans-serif; display: grid; place-items: center; }
+  small { color: #8b8f96; }
+</style>
+</head>
+<body>
+  <div style="text-align:center">
+    <h1>Capone</h1>
+    <small id="v">…</small><br>
+    <small id="wc"></small>
+  </div>
+<script>
+  window.__TAURI__.core.invoke('surum').then((s) => { document.getElementById('v').textContent = s; });
+  document.getElementById('wc').textContent = 'WebCodecs: ' + ('VideoDecoder' in window ? 'var' : 'YOK');
+</script>
+</body>
+</html>

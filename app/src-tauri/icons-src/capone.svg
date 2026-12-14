@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+  <!-- Capone logosu: fötr şapkası tepesine geçirilmiş bir kamera merceği -->
+  <rect x="40" y="40" width="944" height="944" rx="220" fill="#17191c"/>
+
+  <!-- Şapka + mercek birlikte dikeyde ortalanır (içerik y=202..920 -> merkez 512) -->
+  <g transform="translate(0 -49)">
+    <!-- Mercek -->
+    <circle cx="512" cy="640" r="250" fill="#0e0f11" stroke="#ff5a36" stroke-width="60"/>
+    <circle cx="512" cy="640" r="150" fill="none" stroke="#2a2e34" stroke-width="14"/>
+    <circle cx="512" cy="640" r="78" fill="#15171a"/>
+    <circle cx="452" cy="610" r="40" fill="#e8e6e1"/>
+    <circle cx="580" cy="704" r="14" fill="#e8e6e1" opacity="0.55"/>
+
+    <!-- Fötr şapka: merceğin tepesine oturur, hafif yana yatık -->
+    <g transform="translate(0 -30) rotate(-4 512 480)">
+      <path d="M 278 490 L 352 262 Q 432 212 512 262 Q 592 212 672 262 L 746 490 Z" fill="#e8e6e1"/>
+      <path d="M 306 404 L 718 404 L 738 464 L 286 464 Z" fill="#26292e"/>
+      <path d="M 160 484 Q 512 398 864 484 Q 878 510 846 518 Q 512 462 178 518 Q 146 510 160 484 Z" fill="#e8e6e1"/>
+    </g>
+  </g>
+</svg>

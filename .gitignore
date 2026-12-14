@@ -6,6 +6,11 @@ platform-tools/
 platform-tools-latest-windows.zip
 canli/vendor/
 
+# Masaüstü uygulaması derleme çıktıları ve paketlenen araçlar
+app/src-tauri/target/
+app/src-tauri/gen/
+app/src-tauri/resources/
+
 # Node / editör artıkları
 node_modules/
 *.log
