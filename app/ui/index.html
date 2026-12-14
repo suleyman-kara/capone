@@ -3,21 +3,83 @@
 <head>
 <meta charset="utf-8">
 <title>Capone</title>
-<style>
-  html, body { margin: 0; height: 100%; background: #0e0f11; color: #e8e6e1;
-    font: 15px "Segoe UI", system-ui, sans-serif; display: grid; place-items: center; }
-  small { color: #8b8f96; }
-</style>
+<link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <div style="text-align:center">
-    <h1>Capone</h1>
-    <small id="v">…</small><br>
-    <small id="wc"></small>
+<div class="app">
+  <nav class="side">
+    <div class="brand">
+      <img src="assets/logo.png" alt="">
+      <div>
+        <div class="brand-name">Capone</div>
+        <div class="brand-sub" id="surum">…</div>
+      </div>
+    </div>
+    <button class="tab active" data-tab="canli"><span class="ico">◉</span>Canlı</button>
+    <button class="tab" data-tab="kayitlar"><span class="ico">▤</span>Kayıtlar</button>
+    <button class="tab" data-tab="bakim"><span class="ico">⚙</span>Bakım</button>
+    <button class="tab" data-tab="konsol"><span class="ico">›_</span>Konsol</button>
+    <div class="side-foot" id="adbBilgi"></div>
+  </nav>
+
+  <div class="main">
+    <header class="bar">
+      <div class="chip" id="cBaglanti"><i class="dot"></i><span>Bekleniyor</span></div>
+      <div class="chip" id="cBatarya" hidden></div>
+      <div class="chip" id="cSicaklik" hidden></div>
+      <div class="chip" id="cAlan" hidden></div>
+      <div class="grow"></div>
+      <div class="chip muted" id="cModel" hidden></div>
+    </header>
+
+    <section class="page active" id="p-canli">
+      <div class="empty" id="bos">
+        <img src="assets/logo.png" alt="" class="empty-logo">
+        <h2 id="bosBaslik">Telefon bekleniyor</h2>
+        <p id="bosMetin">Telefonu USB kablosuyla bağla. USB hata ayıklama açık olmalı.</p>
+      </div>
+      <div class="cards" id="kartlar" hidden>
+        <div class="card">
+          <h3>Batarya</h3>
+          <div class="big" id="kBatarya">–</div>
+          <div class="meter"><i id="kBataryaBar"></i></div>
+          <dl>
+            <dt>Durum</dt><dd id="kSarj">–</dd>
+            <dt>%85 koruma</dt><dd id="kKoruma">–</dd>
+            <dt>Sıcaklık</dt><dd id="kSicaklik">–</dd>
+          </dl>
+        </div>
+        <div class="card">
+          <h3>Telefon</h3>
+          <dl>
+            <dt>Model</dt><dd id="kModel">–</dd>
+            <dt>Android</dt><dd id="kAndroid">–</dd>
+            <dt>Seri no</dt><dd id="kSeri">–</dd>
+            <dt>Bağlantı</dt><dd id="kBaglanti">–</dd>
+            <dt>Ekran</dt><dd id="kEkran">–</dd>
+            <dt>Boş alan</dt><dd id="kAlan">–</dd>
+          </dl>
+        </div>
+        <div class="card">
+          <h3>Ağ</h3>
+          <dl>
+            <dt>Uçak modu</dt><dd id="kUcak">–</dd>
+            <dt>Wi-Fi</dt><dd id="kWifi">–</dd>
+            <dt>IP adresi</dt><dd id="kIp">–</dd>
+          </dl>
+        </div>
+        <div class="card soon">
+          <h3>Canlı görüntü</h3>
+          <p>Aşama 2'de burada olacak.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="page" id="p-kayitlar"><div class="empty"><h2>Kayıtlar</h2><p>Aşama 3'te: telefondaki fotoğraf ve videolar, PC'ye aktarma.</p></div></section>
+    <section class="page" id="p-bakim"><div class="empty"><h2>Bakım</h2><p>Aşama 4'te: temizlik, geri yükleme, pil testi ve raporu.</p></div></section>
+    <section class="page" id="p-konsol"><div class="empty"><h2>Konsol</h2><p>Aşama 5'te: adb shell komut satırı ve uygulama günlüğü.</p></div></section>
   </div>
-<script>
-  window.__TAURI__.core.invoke('surum').then((s) => { document.getElementById('v').textContent = s; });
-  document.getElementById('wc').textContent = 'WebCodecs: ' + ('VideoDecoder' in window ? 'var' : 'YOK');
-</script>
+</div>
+<script src="app.js"></script>
 </body>
 </html>

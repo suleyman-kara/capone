@@ -57,6 +57,15 @@ Node sunucusunun yaptığı her şey Rust'a taşınır. Uygulama kapanınca tele
 
 Her aşama telefonla gerçek olarak test edilip ayrı commit olarak atılır.
 
+**Durum:** ✅ Aşama 0 · ✅ Aşama 1 · ⏳ Aşama 2
+
+Geliştirme sırasında çalıştırmak için (repo kökünde `platform-tools/` olmalı, yoksa `.\telefon.ps1 Kurulum`):
+```powershell
+cd app\src-tauri
+cargo run          # geliştirme penceresi
+cargo test         # birim testleri
+```
+
 ## Verilen kararlar
 - Node sitesi (`canli/`) **aşama 2 bitince silinecek**.
 - İmzasız `.exe` için SmartScreen uyarısı kabul: imzalama yapılmayacak.
