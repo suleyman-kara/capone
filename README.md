@@ -1,0 +1,177 @@
+# Kamera Telefonu: Galaxy A42 5G
+
+Bu telefon internete hiç bağlanmadan sıfırdan kuruldu ve yalnızca kamera olarak kullanılmak üzere USB (ADB) üzerinden temizlendi.
+İşlem tarihi: **14 Aralık 2026**
+
+---
+
+## Telefon bilgileri
+
+| | |
+|---|---|
+| Model | Samsung Galaxy A42 5G (**SM-A426B**) |
+| Seri no (ADB) | ABCD1234XYZ |
+| Android | 12 (API 31), One UI 4.1 |
+| Yazılım sürümü | SP1A.210812.016.A426BXXS7DXF1 |
+| Bölge kodu (CSC) | THL (Tayland) |
+| Ekran | 720 × 1600 |
+| SIM | Yok |
+
+## Batarya durumu
+
+| Ölçüm | Değer | Açıklama |
+|---|---|---|
+| Sistem sağlık durumu | **İyi** (health = 2) | Android'in genel değerlendirmesi |
+| Fabrika kapasitesi | 5000 mAh | |
+| Tahmini kapasite | 4860 mAh | Sıfırlamadan sonraki ilk hesap, henüz oturmamış olabilir |
+| Kullanım sayacı | 108492 | Muhtemelen **yaklaşık 1085 tam şarj döngüsü**, yani yoğun kullanılmış |
+| Kayıtlı en yüksek sıcaklık | 53,6 °C | |
+| Batarya tarihi kaydı | 28 Ocak 2021 | |
+| `*#0228#` ekranı | Yalnızca voltaj gösteriyor | ASOC/BSOH bu modelde görünmüyor |
+
+**Yorum:** Kapasite değerleri iyi görünüyor ama kullanım sayacı yüksek. Pratik test: telefonu %100'e şarj et ve sürekli video çek. Yüzde hızlı ya da düzensiz düşüyorsa, örneğin %20–30'da aniden kapanıyorsa, batarya değişimi düşünülmeli.
+Güncel değerleri görmek için: `.\telefon.ps1 Bilgi`
+
+---
+
+## Neler yapıldı
+
+### 1. Kaldırılan paketler (132 adet)
+Paketler `pm uninstall --user 0` ile kaldırıldı. Bu yöntem sistemden **hiçbir şeyi silmez**, sadece kullanıcıdan gizler.
+Paket sayısı 390'dan 258'e düştü. Tam liste [`telefon.ps1`](telefon.ps1) dosyasının içinde.
+
+| Grup | Neler |
+|---|---|
+| Üçüncü taraf | Facebook (+ arka plan servisleri), OneDrive, Link to Windows, Netflix, Hiya, Aura, sözlük |
+| Google uygulamaları | Chrome, Haritalar, YouTube, Gmail, Meet/Duo, Google uygulaması/Asistan, Android Auto, ARCore, Canlı Altyazı, yazdırma servisleri |
+| Google altyapısı | **Google Play Hizmetleri, Play Store**, Services Framework, senkronizasyon, TTS, kurulum sihirbazı |
+| Bixby ve öneriler | Bixby, Samsung Free, Bixby Vision, akıllı öneriler, Finder araması |
+| Oyun / AR | Game Launcher, Game Booster, GOS, AR Emoji, AR Zone, çıkartmalar, AR Doodle, Snapchat lensleri |
+| Samsung hesap ve servisleri | Samsung hesabı, Cloud, Galaxy Store, Tema Mağazası, Pay, Pass, Health, Cihazımı Bul |
+| Telemetri / güncelleme | Tanılama ve kullanım raporlama, yazılım güncelleme (FOTA), push servisleri, reklam ve konum takibi |
+| Bağlantı / paylaşım | Smart View, Quick Share, Smart Switch, devamlılık servisleri, SmartThings |
+| Arayüz | Kenar paneller, Güvenli Klasör, Dual Messenger, dinamik kilit ekranı, FM radyo, büyüteç, tek elle kullanım |
+| İletişim | Samsung Mesajlar, RCS sohbet, Takvim, Hatırlatıcı, akıllı arama |
+
+**Korunanlar:** Kamera ve tüm kamera servisleri (Single Take, portre, filtreler), Galeri, fotoğraf/video düzenleyici, Dosyalarım, USB dosya aktarımı (MTP), klavye, Ayarlar, Telefon/Rehber, Cihaz Bakımı, WebView, Knox/güvenlik çekirdeği.
+
+### 2. Pil ayarları
+| Ayar | Önce | Sonra |
+|---|---|---|
+| Uçak modu | Kapalı | **Açık** (SIM yok, modem boşuna şebeke arıyordu) |
+| Wi-Fi / Bluetooth | Açık | **Kapalı** |
+| Mobil veri | Açık | **Kapalı** |
+| Konum (GPS) | Kapalı | **Kapalı** |
+| Kameranın konum izni | Var | **Kaldırıldı** (fotoğraflara konum yazılmaz) |
+| Karanlık mod | Kapalı | **Açık** (OLED ekranda pil tasarrufu) |
+| Animasyon hızları | 1x | **0.5x** |
+| Dokunma titreşimi | Açık | **Kapalı** |
+| Uyarlanabilir pil | – | **Açık** |
+| Ekran zaman aşımı | 30 sn | 30 sn (değişmedi) |
+| Otomatik parlaklık | Açık | Açık (değişmedi) |
+
+### 3. Tarih ve saat
+Telefon internete bağlı olmadığı için tarihi **23 Haziran 2024**'te kalmıştı. Bu tarih fotoğraflara da yanlış yazılırdı. Saat bilgisayara göre **14 Aralık 2026** olarak ayarlandı (İstanbul, GMT+3). Otomatik saat kapatıldı. Telefon zamanla birkaç dakika kayabilir, ara sıra kontrol etmekte fayda var.
+
+### 4. Bildirim ve boş simgeler
+- "App updates are ready / Connect to a network" bildirimi, Google kurulum sihirbazı kaldırılarak susturuldu.
+- Uygulama ekranındaki boş **TikTok** ve **Lazada** simgeleri, internet gelince kendiliğinden yüklenecek reklam yer tutucularıydı. Otomatik yükleme listesi (`android.autoinstalls.config.samsung`) kaldırıldı ve launcher düzeni sıfırlandı. Uygulama ekranında artık Dosyalarım, Telefon, Kamera, Galeri, Saat, Rehber ve Ayarlar var.
+
+### 5. Bataryayı koru (%85)
+Samsung'un "Bataryayı koru" özelliği açıldı: şarj %85'te durur. Yıpranmış ve sık sık prizde duran bir batarya için daha sağlıklı. Kapatmak için: Ayarlar > Pil ve cihaz bakımı > Pil > Diğer pil ayarları > Bataryayı koru.
+
+### 6. Canlı izleme sitesi
+Telefon kafandayken (ya da herhangi bir yerdeyken) ne çektiğini bilgisayarın tarayıcısından canlı görmek için yerel bir site kuruldu: `canli/` klasörü.
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\telefon.ps1 Site
+```
+Tarayıcıda **http://127.0.0.1:8765** açılır. Site yalnızca bu bilgisayardan erişilebilir, internete hiçbir şey gitmez. Kapatmak için açılan PowerShell penceresinde `Ctrl+C`.
+
+| Özellik | Açıklama |
+|---|---|
+| Canlı görüntü | Telefon ekranı ~30 fps, düşük gecikme (Chrome/Edge gerekli). "Pil dostu" kalite 15 fps |
+| Dokunma | Görüntüye tıklamak telefonun ekranına dokunmak demek (mod değiştirme, zoom, ayarlar) |
+| Kamera butonları | Fotoğraf modu, Video modu, **Çek / Kaydı başlat-durdur** (klavyede `Space`), Geri (`Esc`), Ana ekran, Uyandır |
+| Ekranı kapat | Yayın sürerken telefonun ekranını kapatır; kayıt ve yayın devam eder, pil harcaması azalır |
+| Durum | Bağlantı (USB/Wi-Fi), batarya %, sıcaklık (38 °C'de sarı, 42 °C'de kırmızı), boş alan |
+| Kayıtlar | Telefondaki dosyalar, hangilerinin aktarıldığı (✓), **Yenileri PC'ye aktar** (isteğe bağlı: aktardıktan sonra sil), Klasörü aç |
+| Wi-Fi | **Wi-Fi'ye geç**: telefon USB'deyken kablosuz bağlantıyı hazırlar, sonra kablo çıkarılabilir. **Wi-Fi'yi kapat**: geri USB'ye döner, Wi-Fi'yi kapatır |
+
+**Wi-Fi ile kullanım (ilk sefer):**
+1. Telefonda uçak modu açık kalabilir. Ayarlar > Bağlantılar > Wi-Fi'yi aç, bilgisayarın bağlı olduğu ağa bağlan (internet gerekmez; aynı modem ya da bilgisayarın hotspot'u yeterli).
+2. Telefon USB'deyken sitede **Wi-Fi'ye geç**'e bas, "Wi-Fi hazır" yazınca kabloyu çıkar.
+3. Telefon yeniden başlatılırsa Wi-Fi bağlantısı için bir kez daha USB ile bağlayıp butona basmak gerekir.
+4. Wi-Fi pil harcar; işin bitince **Wi-Fi'yi kapat**.
+
+Arka planda açık kaynaklı [scrcpy](https://github.com/Genymobile/scrcpy) v5.1'in sunucu dosyası kullanılıyor (`canli/vendor/scrcpy-server`, SHA-256 `7adb82c9…1739`). Telefona hiçbir uygulama yüklenmiyor: yayın sırasında geçici olarak çalışıp kapanıyor.
+
+### 7. Bekleme tüketimi testi
+Hangi servisin ne kadar pil yediğini ölçmek için:
+1. Telefonu duvar adaptörüyle %85'e kadar şarj et.
+2. `.\telefon.ps1 PilTesti` çalıştır (istatistikleri sıfırlar), kabloyu çıkar, telefonu kilitle, bir gece kendi haline bırak.
+3. Ertesi gün bağla: `.\telefon.ps1 PilRaporu`. Kablosuz geçen süre, harcanan mAh ve en çok pil harcayanlar listelenir.
+
+İlk ölçüm (14 Aralık, kamera kullanımıyla geçen 2 saat 39 dakika): toplam 1220 mAh harcandı. Bunun 492 mAh'i kamera uygulaması, 75 mAh'i kamera sunucusu, 159 mAh'i ekran. Arka plan servisleri toplamda yalnızca birkaç mAh tuttu; temizlik işe yaramış.
+
+---
+
+## Klasördeki dosyalar
+
+| Dosya | Ne işe yarar |
+|---|---|
+| [`telefon.ps1`](telefon.ps1) | Tek script: temizle, geri yükle, bilgi, site, aktar, pil testi |
+| [`canli/`](canli/) | Canlı izleme sitesi (`server.js`, `index.html`, scrcpy sunucusu) |
+| `Kayitlar/` | PC'ye aktarılan fotoğraf ve videolar, gün gün klasörlerde (repoda yok) |
+| `platform-tools/` | Google'ın ADB aracı, resmi ve imzalı (repoda yok, `Kurulum` indirir) |
+| [`kaldirma_log.txt`](kaldirma_log.txt) | Kaldırılan her paketin sonucu |
+| `paketler_sistem.txt`, `paketler_3parti.txt`, `paketler_kapali.txt` | Temizlikten **önceki** paket listeleri (yedek) |
+
+## Script kullanımı
+
+**İlk kurulum (repo yeni klonlandıysa):** ADB ve scrcpy sunucusu repoda yok. Bu komut ikisini de indirir, ADB'nin Google imzasını ve scrcpy dosyasının SHA-256 değerini doğrular. Canlı izleme sitesi için ayrıca [Node.js](https://nodejs.org) gerekiyor.
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\telefon.ps1 Kurulum
+```
+
+Telefon USB ile bağlı ve USB hata ayıklama açık olmalı. PowerShell'i bu klasörde aç:
+
+```powershell
+# Cihaz ve batarya bilgisi
+powershell -ExecutionPolicy Bypass -File .\telefon.ps1 Bilgi
+
+# Her şeyi geri yükle (paketler + ayarlar)
+powershell -ExecutionPolicy Bypass -File .\telefon.ps1 GeriYukle
+
+# Sadece birkaç paketi geri yükle (örnek: Play Store ve Mesajlar)
+powershell -ExecutionPolicy Bypass -File .\telefon.ps1 GeriYukle com.android.vending com.samsung.android.messaging
+
+# Temizliği tekrar uygula (örneğin fabrika sıfırlamasından sonra)
+powershell -ExecutionPolicy Bypass -File .\telefon.ps1 Temizle
+
+# Canlı izleme sitesini aç
+powershell -ExecutionPolicy Bypass -File .\telefon.ps1 Site
+
+# Yeni kayıtları PC'ye aktar (Kayitlar\YYYY-AA-GG\); -Sil ile aktarılanları telefondan siler
+powershell -ExecutionPolicy Bypass -File .\telefon.ps1 Aktar
+powershell -ExecutionPolicy Bypass -File .\telefon.ps1 Aktar -Sil
+
+# Bekleme tüketimi testi
+powershell -ExecutionPolicy Bypass -File .\telefon.ps1 PilTesti
+powershell -ExecutionPolicy Bypass -File .\telefon.ps1 PilRaporu
+```
+
+## Geri dönüş
+- **Fabrika ayarlarına sıfırlama:** her şey (paketler ve ayarlar) ilk günkü haline döner.
+- **`telefon.ps1 GeriYukle`:** sıfırlama yapmadan, veriler silinmeden her şeyi geri getirir.
+
+## Fotoğrafları aktarma
+En kolayı: canlı izleme sitesinde **Yenileri PC'ye aktar** ya da `.\telefon.ps1 Aktar`. Dosyalar `Kayitlar\YYYY-AA-GG\` klasörüne kopyalanır, daha önce aktarılanlar atlanır. Silme seçeneği yalnızca bilgisayardaki kopyanın boyutu doğrulandıktan sonra siler.
+Elle yapmak istersen: telefonu kabloyla bağla, bildirimden **"Dosya aktarımı"**nı seç. Dosyalar `Bu Bilgisayar > Galaxy A42 5G > Phone > DCIM > Camera` klasöründe.
+
+## Dikkat edilecekler
+- Google Play Hizmetleri kaldırıldığı için Google tabanlı hiçbir özellik çalışmaz. İnternete bağlanmayacak bir telefonda bunun bir etkisi yok.
+- Kameradaki "Eğlence" (Snapchat lensleri) ve AR modları yok.
+- Yazılım güncellemesi kapalı. Telefon internete bağlansa bile güncelleme almaz.
+- USB hata ayıklama açık kaldı. Bir daha bilgisayara bağlamayacaksan Ayarlar > Geliştirici seçenekleri'nden kapatabilirsin.

@@ -1,0 +1,4 @@
+com.samsung.android.cmfa.framework
+com.samsung.android.peripheral.framework
+com.samsung.cmfa.AuthTouch
+com.sec.android.emergencylauncher

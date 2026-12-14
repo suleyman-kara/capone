@@ -1,0 +1,13 @@
+# Telefondan aktarılan fotoğraf ve videolar (büyük, kişisel)
+Kayitlar/
+
+# İndirilen araçlar: ".\telefon.ps1 Kurulum" yeniden indirir ve doğrular
+platform-tools/
+platform-tools-latest-windows.zip
+canli/vendor/
+
+# Node / editör artıkları
+node_modules/
+*.log
+.vscode/
+.claude/

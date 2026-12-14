@@ -1,0 +1,376 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kamera Telefonu · Canlı</title>
+<style>
+  :root {
+    --bg: #0e0f11; --panel: #17191c; --line: #262a2f; --text: #e8e6e1; --muted: #8b8f96;
+    --accent: #ff5a36; --ok: #4cc38a; --warn: #f2b84b; --bad: #ef5350;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text);
+    font: 14px/1.45 "Segoe UI", system-ui, sans-serif; }
+  .app { display: grid; grid-template-columns: minmax(0, 1fr) 360px; height: 100vh; }
+  .stage { position: relative; display: flex; align-items: center; justify-content: center;
+    padding: 20px; min-height: 0; }
+  .screen { position: relative; height: 100%; max-height: calc(100vh - 40px); aspect-ratio: var(--ar, 9 / 20);
+    max-width: 100%; border-radius: 22px; overflow: hidden; background: #000;
+    box-shadow: 0 0 0 1px var(--line), 0 30px 80px rgba(0,0,0,.5); }
+  canvas { width: 100%; height: 100%; display: block; touch-action: none; cursor: crosshair; }
+  .overlay { position: absolute; inset: 0; display: flex; flex-direction: column; gap: 14px;
+    align-items: center; justify-content: center; text-align: center; padding: 24px; color: var(--muted); }
+  .overlay[hidden] { display: none; }
+  .live { position: absolute; top: 14px; left: 14px; display: none; align-items: center; gap: 6px;
+    background: rgba(0,0,0,.55); padding: 4px 10px; border-radius: 99px; font-size: 12px; letter-spacing: .06em; }
+  .live.on { display: flex; }
+  .live i { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); animation: pulse 1.4s infinite; }
+  @keyframes pulse { 50% { opacity: .3; } }
+  .fps { position: absolute; top: 14px; right: 14px; font: 12px ui-monospace, Consolas, monospace;
+    background: rgba(0,0,0,.55); padding: 4px 8px; border-radius: 6px; color: var(--muted); display: none; }
+  .fps.on { display: block; }
+
+  aside { background: var(--panel); border-left: 1px solid var(--line); overflow-y: auto; padding: 18px 18px 40px; }
+  h1 { font-size: 16px; margin: 0 0 2px; font-weight: 600; }
+  .sub { color: var(--muted); font-size: 12px; margin-bottom: 16px; }
+  section { border-top: 1px solid var(--line); padding: 14px 0; }
+  h2 { font-size: 11px; text-transform: uppercase; letter-spacing: .1em; color: var(--muted); margin: 0 0 10px; font-weight: 600; }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; }
+  .stat { display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; font-size: 13px; }
+  .stat dt { color: var(--muted); } .stat dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; }
+  .pill { display: inline-block; padding: 1px 8px; border-radius: 99px; font-size: 12px; background: #23262b; }
+  .pill.ok { color: var(--ok); } .pill.warn { color: var(--warn); } .pill.bad { color: var(--bad); }
+  button, select { font: inherit; color: var(--text); background: #23262b; border: 1px solid #30343a;
+    border-radius: 9px; padding: 8px 12px; cursor: pointer; }
+  button:hover { background: #2b2f35; } button:disabled { opacity: .45; cursor: default; }
+  button.primary { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
+  button.primary:hover { filter: brightness(1.08); }
+  button.big { flex: 1; padding: 12px; }
+  .shutter { width: 100%; padding: 14px; font-size: 15px; }
+  .grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .msg { font-size: 12px; color: var(--muted); margin-top: 8px; min-height: 1em; white-space: pre-wrap; }
+  .msg.err { color: var(--bad); }
+  .files { list-style: none; margin: 8px 0 0; padding: 0; max-height: 260px; overflow-y: auto; font-size: 12px; }
+  .files li { display: flex; justify-content: space-between; gap: 8px; padding: 5px 0; border-bottom: 1px solid #1f2226; }
+  .files li span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .files .c { color: var(--ok); } .files .n { color: var(--warn); }
+  label.chk { display: flex; gap: 8px; align-items: center; font-size: 13px; color: var(--muted); margin-top: 8px; }
+  progress { width: 100%; margin-top: 8px; accent-color: var(--accent); }
+  kbd { font: 11px ui-monospace, Consolas, monospace; background: #23262b; border: 1px solid #30343a; border-radius: 4px; padding: 0 4px; }
+  @media (max-width: 860px) { .app { grid-template-columns: 1fr; height: auto; } .stage { height: 80vh; } aside { border-left: 0; } }
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="stage">
+    <div class="screen" id="screen">
+      <canvas id="cv" width="720" height="1600"></canvas>
+      <div class="live" id="live"><i></i>CANLI</div>
+      <div class="fps" id="fps"></div>
+      <div class="overlay" id="overlay">
+        <div id="ovText">Telefon bekleniyor…</div>
+        <button class="primary" id="ovStart">Canlı görüntüyü başlat</button>
+      </div>
+    </div>
+  </div>
+
+  <aside>
+    <h1>Kamera Telefonu</h1>
+    <div class="sub">Galaxy A42 5G · yerel canlı izleme</div>
+
+    <section>
+      <h2>Bağlantı</h2>
+      <dl class="stat">
+        <dt>Durum</dt><dd id="sConn">–</dd>
+        <dt>Batarya</dt><dd id="sBat">–</dd>
+        <dt>Sıcaklık</dt><dd id="sTemp">–</dd>
+        <dt>Boş alan</dt><dd id="sFree">–</dd>
+        <dt>Ekran</dt><dd id="sScreen">–</dd>
+      </dl>
+      <div class="row" style="margin-top:12px">
+        <button id="btnWifiOn" title="Telefon USB ile bağlıyken Wi-Fi bağlantısını hazırlar">Wi-Fi'ye geç</button>
+        <button id="btnWifiOff" title="Wi-Fi bağlantısını kapatır, pil tasarrufu">Wi-Fi'yi kapat</button>
+      </div>
+      <div class="msg" id="connMsg"></div>
+    </section>
+
+    <section>
+      <h2>Canlı görüntü</h2>
+      <div class="row">
+        <button class="primary big" id="btnStart">Başlat</button>
+        <button class="big" id="btnStop">Durdur</button>
+      </div>
+      <div class="row" style="margin-top:8px; align-items:center">
+        <span style="color:var(--muted); font-size:13px">Kalite</span>
+        <select id="quality">
+          <option value="normal">Normal (30 fps)</option>
+          <option value="dusuk">Pil dostu (15 fps)</option>
+        </select>
+      </div>
+      <label class="chk"><input type="checkbox" id="screenOff"> Yayın sırasında telefonun ekranını kapat (pil tasarrufu, kayıt devam eder)</label>
+    </section>
+
+    <section>
+      <h2>Kamera</h2>
+      <div class="row" style="margin-bottom:8px">
+        <button class="big" id="btnPhotoMode">📷 Fotoğraf modu</button>
+        <button class="big" id="btnVideoMode">🎥 Video modu</button>
+      </div>
+      <button class="primary shutter" id="btnShutter">● Çek / Kaydı başlat-durdur</button>
+      <div class="grid3" style="margin-top:8px">
+        <button id="kBack">◀ Geri</button>
+        <button id="kHome">● Ana ekran</button>
+        <button id="kWake">☀ Uyandır</button>
+      </div>
+      <div class="msg">Görüntüye tıklayarak telefonun ekranına dokunabilirsin. Kısayollar: <kbd>Space</kbd> çek, <kbd>Esc</kbd> geri.</div>
+    </section>
+
+    <section>
+      <h2>Kayıtlar</h2>
+      <div class="row">
+        <button class="primary big" id="btnTransfer">Yenileri PC'ye aktar</button>
+        <button id="btnFolder">Klasörü aç</button>
+      </div>
+      <label class="chk"><input type="checkbox" id="delAfter"> Aktardıktan sonra telefondan sil</label>
+      <progress id="prog" value="0" max="1" hidden></progress>
+      <div class="msg" id="fileMsg"></div>
+      <ul class="files" id="files"></ul>
+    </section>
+  </aside>
+</div>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const cv = $('cv'), ctx = cv.getContext('2d');
+let streamAbort = null, decoder = null, videoW = 720, videoH = 1600;
+let frames = 0, lastFpsT = performance.now(), wantStream = false, retryTimer = null;
+
+async function api(path, body) {
+  const r = await fetch(path, body === undefined ? {} : { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(j.error || r.statusText);
+  return j;
+}
+function setMsg(el, text, err) { el.textContent = text || ''; el.classList.toggle('err', !!err); }
+function fmtSize(b) { return b > 1e9 ? (b / 1e9).toFixed(2) + ' GB' : b > 1e6 ? (b / 1e6).toFixed(1) + ' MB' : (b / 1e3).toFixed(0) + ' KB'; }
+
+// ------------------------------------------------------------- video
+function codecFromSps(data) {
+  for (let i = 0; i + 4 < data.length; i++) {
+    if (data[i] === 0 && data[i + 1] === 0 && data[i + 2] === 1 && (data[i + 3] & 0x1f) === 7) {
+      const h = (n) => n.toString(16).padStart(2, '0');
+      return 'avc1.' + h(data[i + 4]) + h(data[i + 5]) + h(data[i + 6]);
+    }
+  }
+  return 'avc1.42e01f';
+}
+
+function makeDecoder() {
+  if (decoder && decoder.state !== 'closed') try { decoder.close(); } catch {}
+  decoder = new VideoDecoder({
+    output: (frame) => {
+      if (cv.width !== frame.displayWidth || cv.height !== frame.displayHeight) {
+        cv.width = frame.displayWidth; cv.height = frame.displayHeight;
+      }
+      ctx.drawImage(frame, 0, 0);
+      frame.close();
+      frames++;
+    },
+    error: (e) => console.warn('decoder', e),
+  });
+}
+
+async function startStream(force) {
+  wantStream = true;
+  clearTimeout(retryTimer);
+  stopStreamLocal();
+  if (!('VideoDecoder' in window)) { showOverlay('Bu tarayıcı WebCodecs desteklemiyor. Chrome veya Edge kullan.'); return; }
+  showOverlay('Bağlanıyor…', false);
+  const ac = new AbortController(); streamAbort = ac;
+  let resp;
+  try {
+    resp = await fetch('/stream?q=' + $('quality').value + (force === true ? '&force=1' : ''), { signal: ac.signal });
+    if (!resp.ok) {
+      const j = await resp.json().catch(() => ({}));
+      if (j.busy) { // başka bir sekme izliyor: kavga etme, kullanıcıya sor
+        wantStream = false; streamAbort = null;
+        showOverlay('Canlı görüntü başka bir sekmede ya da pencerede açık.', true, 'Bu sekmede izle');
+        return;
+      }
+      throw new Error(j.error || resp.statusText);
+    }
+  } catch (e) {
+    if (ac.signal.aborted) return;
+    showOverlay('Bağlanamadı: ' + e.message + '\nTekrar deneniyor…');
+    retryTimer = setTimeout(() => wantStream && startStream(), 3000);
+    return;
+  }
+  hideOverlay();
+  $('live').classList.add('on'); $('fps').classList.add('on');
+  if ($('screenOff').checked) setTimeout(() => api('/api/display', { on: false }).catch(() => {}), 1200);
+
+  const reader = resp.body.getReader();
+  let buf = new Uint8Array(0), gotCodec = false, config = null, needKey = true, configured = false;
+  const append = (chunk) => { const n = new Uint8Array(buf.length + chunk.length); n.set(buf); n.set(chunk, buf.length); buf = n; };
+  try {
+    while (true) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      append(value);
+      let off = 0;
+      if (!gotCodec) { if (buf.length < 4) continue; gotCodec = true; off = 4; }
+      while (buf.length - off >= 12) {
+        const dv = new DataView(buf.buffer, buf.byteOffset + off);
+        if (buf[off] & 0x80) { // oturum paketi
+          videoW = dv.getUint32(4); videoH = dv.getUint32(8);
+          $('screen').style.setProperty('--ar', videoW + ' / ' + videoH);
+          configured = false; needKey = true;
+          off += 12; continue;
+        }
+        const size = dv.getUint32(8);
+        if (buf.length - off < 12 + size) break;
+        const isConfig = !!(buf[off] & 0x40), isKey = !!(buf[off] & 0x20);
+        const ptsHi = dv.getUint32(0) & 0x1fffffff, ptsLo = dv.getUint32(4);
+        const pts = ptsHi * 4294967296 + ptsLo;
+        const payload = buf.slice(off + 12, off + 12 + size);
+        off += 12 + size;
+        if (isConfig) {
+          config = payload;
+          makeDecoder();
+          decoder.configure({ codec: codecFromSps(config), optimizeForLatency: true });
+          configured = true; needKey = true;
+          continue;
+        }
+        if (!configured || !decoder || decoder.state !== 'configured') continue;
+        if (needKey && !isKey) continue;
+        let data = payload;
+        if (isKey && config) { data = new Uint8Array(config.length + payload.length); data.set(config); data.set(payload, config.length); }
+        needKey = false;
+        if (decoder.decodeQueueSize > 8 && !isKey) continue; // gecikmeyi büyütme
+        decoder.decode(new EncodedVideoChunk({ type: isKey ? 'key' : 'delta', timestamp: pts, data }));
+      }
+      buf = off ? buf.slice(off) : buf;
+    }
+  } catch (e) { if (!ac.signal.aborted) console.warn(e); }
+  if (streamAbort === ac) {
+    stopStreamLocal();
+    if (wantStream) { showOverlay('Bağlantı koptu, yeniden bağlanıyor…'); retryTimer = setTimeout(() => wantStream && startStream(), 2000); }
+  }
+}
+
+function stopStreamLocal() {
+  if (streamAbort) { try { streamAbort.abort(); } catch {} streamAbort = null; }
+  $('live').classList.remove('on'); $('fps').classList.remove('on');
+}
+async function stopStream() {
+  wantStream = false; clearTimeout(retryTimer);
+  if ($('screenOff').checked) await api('/api/display', { on: true }).catch(() => {});
+  stopStreamLocal();
+  await api('/api/stop', {}).catch(() => {});
+  showOverlay('Canlı görüntü durduruldu.');
+}
+function showOverlay(text, withBtn = true, btnText = 'Canlı görüntüyü başlat') {
+  $('overlay').hidden = false; $('ovText').textContent = text; $('ovStart').hidden = !withBtn; $('ovStart').textContent = btnText;
+}
+function hideOverlay() { $('overlay').hidden = true; }
+
+setInterval(() => {
+  const now = performance.now();
+  $('fps').textContent = Math.round(frames * 1000 / (now - lastFpsT)) + ' fps · ' + videoW + '×' + videoH;
+  frames = 0; lastFpsT = now;
+}, 1000);
+
+// ------------------------------------------------------------- dokunma
+let down = false, lastMove = 0;
+function toVideo(ev) {
+  const r = cv.getBoundingClientRect();
+  return { x: (ev.clientX - r.left) / r.width * videoW, y: (ev.clientY - r.top) / r.height * videoH };
+}
+function touch(action, ev) { const p = toVideo(ev); api('/api/touch', { action, x: p.x, y: p.y }).catch(() => {}); }
+cv.addEventListener('pointerdown', (e) => { if (!streamAbort) return; down = true; cv.setPointerCapture(e.pointerId); touch(0, e); });
+cv.addEventListener('pointermove', (e) => { if (!down) return; const t = performance.now(); if (t - lastMove < 16) return; lastMove = t; touch(2, e); });
+cv.addEventListener('pointerup', (e) => { if (!down) return; down = false; touch(1, e); });
+cv.addEventListener('pointercancel', (e) => { if (!down) return; down = false; touch(1, e); });
+
+const key = (k) => api('/api/key', { keycode: k }).catch((e) => setMsg($('connMsg'), e.message, true));
+$('btnShutter').onclick = () => key(25);   // ses kısma = deklanşör / kayıt
+$('kBack').onclick = () => key(4);
+$('kHome').onclick = () => key(3);
+$('kWake').onclick = () => api('/api/display', { on: true }).catch(() => key(224));
+$('btnPhotoMode').onclick = () => api('/api/camera', { mode: 'photo' }).catch((e) => setMsg($('connMsg'), e.message, true));
+$('btnVideoMode').onclick = () => api('/api/camera', { mode: 'video' }).catch((e) => setMsg($('connMsg'), e.message, true));
+document.addEventListener('keydown', (e) => {
+  if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT') return;
+  if (e.code === 'Space') { e.preventDefault(); key(25); }
+  if (e.code === 'Escape') key(4);
+});
+
+// Butonla başlatmak her zaman yayını bu sekmeye alır; otomatik yeniden bağlanma başka sekmeyi asla düşürmez
+$('btnStart').onclick = $('ovStart').onclick = () => startStream(true);
+$('btnStop').onclick = stopStream;
+$('quality').onchange = () => { if (wantStream) startStream(true); };
+$('screenOff').onchange = () => { if (streamAbort) api('/api/display', { on: !$('screenOff').checked }).catch(() => {}); };
+
+// ------------------------------------------------------------- durum
+async function refreshStatus() {
+  try {
+    const s = await api('/api/status');
+    const dev = s.devices.filter((d) => d.state === 'device');
+    const unauth = s.devices.find((d) => d.state === 'unauthorized');
+    let conn;
+    if (!dev.length) conn = unauth ? '<span class="pill warn">İzin bekliyor</span>' : '<span class="pill bad">Bağlı değil</span>';
+    else conn = dev.map((d) => `<span class="pill ok">${d.wifi ? 'Wi-Fi' : 'USB'}</span>`).join(' ');
+    $('sConn').innerHTML = conn;
+    if (s.battery) {
+      const b = s.battery;
+      $('sBat').innerHTML = `${b.level}%` + (b.charging ? ' ⚡' : '') + (b.protect ? ' <span class="pill">%85 koruma</span>' : '');
+      $('sTemp').innerHTML = `<span class="pill ${b.temp >= 42 ? 'bad' : b.temp >= 38 ? 'warn' : 'ok'}">${b.temp.toFixed(1)} °C</span>`;
+    } else { $('sBat').textContent = '–'; $('sTemp').textContent = '–'; }
+    $('sFree').textContent = s.free || '–';
+    $('sScreen').textContent = s.screen ? (s.screen === 'Awake' ? 'Açık' : 'Kapalı') : '–';
+    if (!wantStream && !streamAbort && !(s.streaming && $('ovStart').textContent === 'Bu sekmede izle')) showOverlay(dev.length ? 'Telefon hazır.' : (unauth ? 'Telefonda USB hata ayıklama iznini onayla.' : 'Telefonu USB ile bağla.'));
+  } catch (e) { $('sConn').innerHTML = '<span class="pill bad">Sunucu yok</span>'; }
+}
+setInterval(refreshStatus, 5000); refreshStatus();
+
+$('btnWifiOn').onclick = async () => {
+  setMsg($('connMsg'), 'Wi-Fi hazırlanıyor…');
+  try { setMsg($('connMsg'), (await api('/api/wifi/on', {})).message); } catch (e) { setMsg($('connMsg'), e.message, true); }
+  refreshStatus();
+};
+$('btnWifiOff').onclick = async () => {
+  try { setMsg($('connMsg'), (await api('/api/wifi/off', {})).message); } catch (e) { setMsg($('connMsg'), e.message, true); }
+  refreshStatus();
+};
+
+// ------------------------------------------------------------- kayıtlar
+async function refreshFiles() {
+  try {
+    const { files } = await api('/api/files');
+    const n = files.filter((f) => !f.copied).length;
+    setMsg($('fileMsg'), files.length ? `${files.length} dosya telefonda · ${n} tanesi henüz aktarılmadı` : 'Telefonda kayıt yok.');
+    $('files').innerHTML = files.slice(0, 200).map((f) =>
+      `<li><span title="${f.name}">${f.name}</span><span>${fmtSize(f.size)} <b class="${f.copied ? 'c' : 'n'}">${f.copied ? '✓' : '•'}</b></span></li>`).join('');
+  } catch (e) { setMsg($('fileMsg'), e.message, true); }
+}
+$('btnTransfer').onclick = async () => {
+  const del = $('delAfter').checked;
+  if (del && !confirm('Aktarılan dosyalar PC\'ye kopyalandıktan ve boyutları doğrulandıktan sonra telefondan silinecek. Devam edilsin mi?')) return;
+  try { await api('/api/transfer', { deleteAfter: del }); } catch (e) { return setMsg($('fileMsg'), e.message, true); }
+  $('prog').hidden = false; $('btnTransfer').disabled = true;
+  const poll = async () => {
+    const t = await api('/api/transfer').catch(() => ({ finished: true, errors: ['durum alınamadı'] }));
+    $('prog').max = Math.max(1, t.total); $('prog').value = t.done || 0;
+    setMsg($('fileMsg'), t.finished ? `Bitti: ${t.done}/${t.total} dosya` + (t.deleted ? `, ${t.deleted} silindi` : '') + (t.errors.length ? '\nHatalar:\n' + t.errors.join('\n') : '')
+      : `Aktarılıyor ${t.done}/${t.total}: ${t.current || ''}`, t.errors && t.errors.length);
+    if (!t.finished) return setTimeout(poll, 700);
+    $('prog').hidden = true; $('btnTransfer').disabled = false; refreshFiles();
+  };
+  poll();
+};
+$('btnFolder').onclick = () => api('/api/open-folder', {});
+refreshFiles(); setInterval(() => { if (!$('btnTransfer').disabled) refreshFiles(); }, 15000);
+</script>
+</body>
+</html>
