@@ -80,31 +80,31 @@ Telefon internete bağlı olmadığı için tarihi **23 Haziran 2024**'te kalmı
 ### 5. Bataryayı koru (%85)
 Samsung'un "Bataryayı koru" özelliği açıldı: şarj %85'te durur. Yıpranmış ve sık sık prizde duran bir batarya için daha sağlıklı. Kapatmak için: Ayarlar > Pil ve cihaz bakımı > Pil > Diğer pil ayarları > Bataryayı koru.
 
-### 6. Canlı izleme sitesi
-Telefon kafandayken (ya da herhangi bir yerdeyken) ne çektiğini bilgisayarın tarayıcısından canlı görmek için yerel bir site kuruldu: `canli/` klasörü.
+### 6. Capone masaüstü uygulaması
+Telefon standda ve USB'de dururken her şeyi tek bir Windows uygulamasından yönetmek için **Capone** yazılıyor (Tauri 2 + Rust, `app/` klasörü). Plan ve aşamalar [PLAN.md](PLAN.md)'de.
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File .\telefon.ps1 Site
+powershell -ExecutionPolicy Bypass -File .\telefon.ps1 Capone
 ```
-Tarayıcıda **http://127.0.0.1:8765** açılır. Site yalnızca bu bilgisayardan erişilebilir, internete hiçbir şey gitmez. Kapatmak için açılan PowerShell penceresinde `Ctrl+C`.
+Derlenmiş sürüm varsa onu açar, yoksa derleyip açar (Rust ve MSVC Build Tools gerekli).
+
+**Şu an çalışanlar (aşama 0–2):**
 
 | Özellik | Açıklama |
 |---|---|
-| Canlı görüntü | Telefon ekranı ~30 fps, düşük gecikme (Chrome/Edge gerekli). "Pil dostu" kalite 15 fps |
+| Bağlantı | Telefon takılıp çıkarılınca anında algılanır; adb kapanırsa kendiliğinden toparlanır |
+| Durum | Üst çubukta bağlantı, batarya, sıcaklık (40 °C sarı, 43 °C kırmızı), boş alan, model |
+| Canlı görüntü | Telefon ekranı 30 fps, düşük gecikme. "Pil dostu" kalite 15 fps |
 | Dokunma | Görüntüye tıklamak telefonun ekranına dokunmak demek (mod değiştirme, zoom, ayarlar) |
-| Kamera butonları | Fotoğraf modu, Video modu, **Çek / Kaydı başlat-durdur** (klavyede `Space`), Geri (`Esc`), Ana ekran, Uyandır |
-| Ekranı kapat | Yayın sürerken telefonun ekranını kapatır; kayıt ve yayın devam eder, pil harcaması azalır |
-| Durum | Bağlantı (USB/Wi-Fi), batarya %, sıcaklık (38 °C'de sarı, 42 °C'de kırmızı), boş alan |
-| Kayıtlar | Telefondaki dosyalar, hangilerinin aktarıldığı (✓), **Yenileri PC'ye aktar** (isteğe bağlı: aktardıktan sonra sil), Klasörü aç |
-| Wi-Fi | **Wi-Fi'ye geç**: telefon USB'deyken kablosuz bağlantıyı hazırlar, sonra kablo çıkarılabilir. **Wi-Fi'yi kapat**: geri USB'ye döner, Wi-Fi'yi kapatır |
+| Kamera butonları | Fotoğraf modu, Video modu, **Çek / Kaydı başlat-durdur** (`Space`), Geri (`Esc`), Ana ekran, Uyandır |
+| Ekranı kapat | Yayın sürerken telefonun ekranını kapatır; kayıt ve yayın sürer, pil harcaması azalır |
+| Otomatik başlat | Telefon takılınca canlı görüntü kendiliğinden başlar (ayarlar hatırlanır) |
 
-**Wi-Fi ile kullanım (ilk sefer):**
-1. Telefonda uçak modu açık kalabilir. Ayarlar > Bağlantılar > Wi-Fi'yi aç, bilgisayarın bağlı olduğu ağa bağlan (internet gerekmez; aynı modem ya da bilgisayarın hotspot'u yeterli).
-2. Telefon USB'deyken sitede **Wi-Fi'ye geç**'e bas, "Wi-Fi hazır" yazınca kabloyu çıkar.
-3. Telefon yeniden başlatılırsa Wi-Fi bağlantısı için bir kez daha USB ile bağlayıp butona basmak gerekir.
-4. Wi-Fi pil harcar; işin bitince **Wi-Fi'yi kapat**.
+Sıradakiler: Kayıtlar (aktarma), Bakım (temizlik, pil testi), Konsol, stand ekleri, tek `.exe` paketi.
 
-Arka planda açık kaynaklı [scrcpy](https://github.com/Genymobile/scrcpy) v5.1'in sunucu dosyası kullanılıyor (`canli/vendor/scrcpy-server`, SHA-256 `7adb82c9…1739`). Telefona hiçbir uygulama yüklenmiyor: yayın sırasında geçici olarak çalışıp kapanıyor.
+Arka planda açık kaynaklı [scrcpy](https://github.com/Genymobile/scrcpy) v5.1'in sunucu dosyası kullanılıyor (`app/src-tauri/resources/scrcpy-server`, SHA-256 `7adb82c9…1739`). Telefona hiçbir uygulama yüklenmiyor; yayın sırasında geçici olarak çalışıp kapanıyor, uygulama kapanınca tünelleri de temizleniyor.
+
+> Eski tarayıcı tabanlı canlı izleme sitesi (`canli/`, Node.js) Capone'un canlı görüntüsü çalışınca kaldırıldı. Wi-Fi ile bağlanma özelliği Capone'a sonraki aşamalarda eklenecek.
 
 ### 7. Bekleme tüketimi testi
 Hangi servisin ne kadar pil yediğini ölçmek için:
@@ -120,8 +120,9 @@ Hangi servisin ne kadar pil yediğini ölçmek için:
 
 | Dosya | Ne işe yarar |
 |---|---|
-| [`telefon.ps1`](telefon.ps1) | Tek script: temizle, geri yükle, bilgi, site, aktar, pil testi |
-| [`canli/`](canli/) | Canlı izleme sitesi (`server.js`, `index.html`, scrcpy sunucusu) |
+| [`telefon.ps1`](telefon.ps1) | Tek script: kurulum, temizle, geri yükle, bilgi, Capone, aktar, pil testi |
+| [`app/`](app/) | Capone masaüstü uygulaması (Rust + WebView2) |
+| [`PLAN.md`](PLAN.md) | Capone'un planı ve aşamaları |
 | `Kayitlar/` | PC'ye aktarılan fotoğraf ve videolar, gün gün klasörlerde (repoda yok) |
 | `platform-tools/` | Google'ın ADB aracı, resmi ve imzalı (repoda yok, `Kurulum` indirir) |
 | [`kaldirma_log.txt`](kaldirma_log.txt) | Kaldırılan her paketin sonucu |
@@ -129,7 +130,7 @@ Hangi servisin ne kadar pil yediğini ölçmek için:
 
 ## Script kullanımı
 
-**İlk kurulum (repo yeni klonlandıysa):** ADB ve scrcpy sunucusu repoda yok. Bu komut ikisini de indirir, ADB'nin Google imzasını ve scrcpy dosyasının SHA-256 değerini doğrular. Canlı izleme sitesi için ayrıca [Node.js](https://nodejs.org) gerekiyor.
+**İlk kurulum (repo yeni klonlandıysa):** ADB ve scrcpy sunucusu repoda yok. Bu komut ikisini de indirir, ADB'nin Google imzasını ve scrcpy dosyasının SHA-256 değerini doğrular. Capone'u derlemek için ayrıca Rust ve MSVC Build Tools gerekiyor (bkz. [PLAN.md](PLAN.md)).
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File .\telefon.ps1 Kurulum
@@ -150,8 +151,8 @@ powershell -ExecutionPolicy Bypass -File .\telefon.ps1 GeriYukle com.android.ven
 # Temizliği tekrar uygula (örneğin fabrika sıfırlamasından sonra)
 powershell -ExecutionPolicy Bypass -File .\telefon.ps1 Temizle
 
-# Canlı izleme sitesini aç
-powershell -ExecutionPolicy Bypass -File .\telefon.ps1 Site
+# Capone uygulamasını aç
+powershell -ExecutionPolicy Bypass -File .\telefon.ps1 Capone
 
 # Yeni kayıtları PC'ye aktar (Kayitlar\YYYY-AA-GG\); -Sil ile aktarılanları telefondan siler
 powershell -ExecutionPolicy Bypass -File .\telefon.ps1 Aktar
@@ -167,7 +168,7 @@ powershell -ExecutionPolicy Bypass -File .\telefon.ps1 PilRaporu
 - **`telefon.ps1 GeriYukle`:** sıfırlama yapmadan, veriler silinmeden her şeyi geri getirir.
 
 ## Fotoğrafları aktarma
-En kolayı: canlı izleme sitesinde **Yenileri PC'ye aktar** ya da `.\telefon.ps1 Aktar`. Dosyalar `Kayitlar\YYYY-AA-GG\` klasörüne kopyalanır, daha önce aktarılanlar atlanır. Silme seçeneği yalnızca bilgisayardaki kopyanın boyutu doğrulandıktan sonra siler.
+En kolayı: `.\telefon.ps1 Aktar` (Capone'un Kayıtlar sekmesi aşama 3'te geliyor). Dosyalar `Kayitlar\YYYY-AA-GG\` klasörüne kopyalanır, daha önce aktarılanlar atlanır. Silme seçeneği yalnızca bilgisayardaki kopyanın boyutu doğrulandıktan sonra siler.
 Elle yapmak istersen: telefonu kabloyla bağla, bildirimden **"Dosya aktarımı"**nı seç. Dosyalar `Bu Bilgisayar > Galaxy A42 5G > Phone > DCIM > Camera` klasöründe.
 
 ## Dikkat edilecekler

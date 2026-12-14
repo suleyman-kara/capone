@@ -11,8 +11,8 @@
 #     powershell -ExecutionPolicy Bypass -File .\telefon.ps1 Bilgi
 #   İlk kurulum (ADB ve scrcpy sunucusunu indirir, imza/hash doğrular):
 #     powershell -ExecutionPolicy Bypass -File .\telefon.ps1 Kurulum
-#   Canlı izleme sitesini aç (http://127.0.0.1:8765):
-#     powershell -ExecutionPolicy Bypass -File .\telefon.ps1 Site
+#   Capone masaüstü uygulamasını aç (canlı görüntü ve kontrol):
+#     powershell -ExecutionPolicy Bypass -File .\telefon.ps1 Capone
 #   Yeni kayıtları PC'ye aktar (Kayitlar\YYYY-AA-GG\), -Sil ile aktarılanları telefondan siler:
 #     powershell -ExecutionPolicy Bypass -File .\telefon.ps1 Aktar
 #     powershell -ExecutionPolicy Bypass -File .\telefon.ps1 Aktar -Sil
@@ -25,7 +25,7 @@
 
 param(
     [Parameter(Mandatory = $true, Position = 0)]
-    [ValidateSet("Kurulum", "Temizle", "GeriYukle", "Bilgi", "Site", "Aktar", "PilTesti", "PilRaporu")]
+    [ValidateSet("Kurulum", "Temizle", "GeriYukle", "Bilgi", "Capone", "Aktar", "PilTesti", "PilRaporu")]
     [string]$Islem,
     [switch]$Sil,
     [Parameter(Position = 1, ValueFromRemainingArguments = $true)]
@@ -52,7 +52,7 @@ if ($Islem -eq "Kurulum") {
         }
         Write-Host "ADB hazır (Google imzası geçerli)."
     } else { Write-Host "ADB zaten var." }
-    $jar = Join-Path $PSScriptRoot "canli\vendor\scrcpy-server"
+    $jar = Join-Path $PSScriptRoot "app\src-tauri\resources\scrcpy-server"
     if (-not (Test-Path $jar) -or (Get-FileHash $jar -Algorithm SHA256).Hash -ne $ScrcpySha256.ToUpper()) {
         New-Item -ItemType Directory -Force (Split-Path $jar) | Out-Null
         Write-Host "scrcpy sunucusu v$ScrcpySurum indiriliyor (GitHub)..."
@@ -60,7 +60,7 @@ if ($Islem -eq "Kurulum") {
         if ((Get-FileHash $jar -Algorithm SHA256).Hash -ne $ScrcpySha256.ToUpper()) { Remove-Item $jar; throw "scrcpy sunucusunun SHA-256 değeri tutmadı, silindi." }
         Write-Host "scrcpy sunucusu hazır (SHA-256 doğrulandı)."
     } else { Write-Host "scrcpy sunucusu zaten var." }
-    if (-not (Get-Command node -ErrorAction SilentlyContinue)) { Write-Host "Uyarı: canlı izleme sitesi için Node.js gerekli: https://nodejs.org" -ForegroundColor Yellow }
+    if (-not (Test-Path "$env:USERPROFILE\.cargo\bin\cargo.exe")) { Write-Host "Not: Capone'u derlemek için Rust (rustup) ve MSVC Build Tools gerekli. Bkz. PLAN.md" -ForegroundColor Yellow }
     return
 }
 
@@ -238,11 +238,14 @@ function Test-Baglanti {
     }
 }
 
-if ($Islem -eq "Site") {
-    $node = (Get-Command node -ErrorAction SilentlyContinue).Source
-    if (-not $node) { throw "Node.js bulunamadı. https://nodejs.org adresinden kurulmalı." }
-    Write-Host "Canlı izleme sitesi açılıyor: http://127.0.0.1:8765  (kapatmak için bu pencerede Ctrl+C)"
-    & $node (Join-Path $PSScriptRoot "canli\server.js") --open
+if ($Islem -eq "Capone") {
+    $kok = Join-Path $PSScriptRoot "app\src-tauri"
+    $exe = @("target\release\capone.exe", "target\debug\capone.exe") | ForEach-Object { Join-Path $kok $_ } | Where-Object { Test-Path $_ } | Select-Object -First 1
+    if ($exe) { Start-Process $exe; Write-Host "Capone açıldı: $exe"; return }
+    $cargo = "$env:USERPROFILE\.cargo\bin\cargo.exe"
+    if (-not (Test-Path $cargo)) { throw "Capone henüz derlenmemiş ve Rust kurulu değil. Bkz. PLAN.md" }
+    Write-Host "Capone derleniyor (ilk sefer birkaç dakika sürer)..."
+    Push-Location $kok; try { & $cargo run } finally { Pop-Location }
     return
 }
 

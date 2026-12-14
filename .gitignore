@@ -4,7 +4,6 @@ Kayitlar/
 # İndirilen araçlar: ".\telefon.ps1 Kurulum" yeniden indirir ve doğrular
 platform-tools/
 platform-tools-latest-windows.zip
-canli/vendor/
 
 # Masaüstü uygulaması derleme çıktıları ve paketlenen araçlar
 app/src-tauri/target/

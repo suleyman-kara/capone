@@ -32,12 +32,62 @@
       <div class="chip muted" id="cModel" hidden></div>
     </header>
 
-    <section class="page active" id="p-canli">
+    <section class="page active canli" id="p-canli">
       <div class="empty" id="bos">
         <img src="assets/logo.png" alt="" class="empty-logo">
         <h2 id="bosBaslik">Telefon bekleniyor</h2>
         <p id="bosMetin">Telefonu USB kablosuyla bağla. USB hata ayıklama açık olmalı.</p>
       </div>
+      <div class="live" id="canliAlan" hidden>
+        <div class="stage">
+          <div class="screen" id="screen">
+            <canvas id="cv" width="720" height="1600"></canvas>
+            <div class="badge-live" id="live"><i></i>CANLI</div>
+            <div class="fps" id="fps"></div>
+            <div class="overlay" id="overlay">
+              <div id="ovText">Canlı görüntü kapalı</div>
+              <button class="btn primary" id="ovStart">Canlı görüntüyü başlat</button>
+            </div>
+          </div>
+        </div>
+        <aside class="panel">
+          <div class="psec">
+            <h3>Yayın</h3>
+            <div class="row">
+              <button class="btn primary grow" id="btnStart">Başlat</button>
+              <button class="btn grow" id="btnStop">Durdur</button>
+            </div>
+            <label class="field">Kalite
+              <select id="quality">
+                <option value="normal">Normal · 30 fps</option>
+                <option value="dusuk">Pil dostu · 15 fps</option>
+              </select>
+            </label>
+            <label class="chk"><input type="checkbox" id="screenOff"> Yayında telefon ekranını kapat</label>
+            <label class="chk"><input type="checkbox" id="autoStart"> Telefon takılınca otomatik başlat</label>
+          </div>
+          <div class="psec">
+            <h3>Kamera</h3>
+            <div class="row">
+              <button class="btn grow" id="btnPhoto">Fotoğraf modu</button>
+              <button class="btn grow" id="btnVideo">Video modu</button>
+            </div>
+            <button class="btn shutter" id="btnShutter"><i></i>Çek / Kaydı başlat-durdur</button>
+            <div class="row three">
+              <button class="btn" id="kBack">◀ Geri</button>
+              <button class="btn" id="kHome">● Ana ekran</button>
+              <button class="btn" id="kWake">☀ Uyandır</button>
+            </div>
+            <p class="hint">Görüntüye tıklamak telefona dokunmak demek. Kısayollar: <kbd>Space</kbd> çek, <kbd>Esc</kbd> geri.</p>
+          </div>
+          <p class="msg" id="msg"></p>
+        </aside>
+      </div>
+    </section>
+
+    <section class="page" id="p-kayitlar"><div class="empty"><h2>Kayıtlar</h2><p>Aşama 3'te: telefondaki fotoğraf ve videolar, PC'ye aktarma.</p></div></section>
+    <section class="page" id="p-bakim">
+      <div class="empty" id="bakimBos"><h2>Telefon bağlı değil</h2><p>Durum bilgileri telefon bağlanınca görünür.</p></div>
       <div class="cards" id="kartlar" hidden>
         <div class="card">
           <h3>Batarya</h3>
@@ -69,14 +119,11 @@
           </dl>
         </div>
         <div class="card soon">
-          <h3>Canlı görüntü</h3>
-          <p>Aşama 2'de burada olacak.</p>
+          <h3>Bakım işlemleri</h3>
+          <p>Aşama 4'te: temizlik, geri yükleme, pil testi ve raporu.</p>
         </div>
       </div>
     </section>
-
-    <section class="page" id="p-kayitlar"><div class="empty"><h2>Kayıtlar</h2><p>Aşama 3'te: telefondaki fotoğraf ve videolar, PC'ye aktarma.</p></div></section>
-    <section class="page" id="p-bakim"><div class="empty"><h2>Bakım</h2><p>Aşama 4'te: temizlik, geri yükleme, pil testi ve raporu.</p></div></section>
     <section class="page" id="p-konsol"><div class="empty"><h2>Konsol</h2><p>Aşama 5'te: adb shell komut satırı ve uygulama günlüğü.</p></div></section>
   </div>
 </div>
