@@ -67,7 +67,7 @@ cargo test         # birim testleri
 ```
 
 ## Verilen kararlar
-- Node sitesi (`canli/`) aşama 2 bitince **silindi**. Wi-Fi ADB özelliği Capone'a sonraki aşamada (device.rs) eklenecek.
+- Node sitesi (`canli/`) aşama 2 bitince **silindi**. Wi-Fi ADB özelliği Capone'a eklendi (`wifi.rs`, Canlı sekmesi → Bağlantı).
 - İmzasız `.exe` için SmartScreen uyarısı kabul: imzalama yapılmayacak.
 
 ## Açık konular

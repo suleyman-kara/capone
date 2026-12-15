@@ -88,7 +88,7 @@ powershell -ExecutionPolicy Bypass -File .\telefon.ps1 Capone
 ```
 Derlenmiş sürüm varsa onu açar, yoksa derleyip açar (Rust ve MSVC Build Tools gerekli).
 
-**Şu an çalışanlar (aşama 0–3):**
+**Şu an çalışanlar (aşama 0–3 ve Wi-Fi):**
 
 | Özellik | Açıklama |
 |---|---|
@@ -101,12 +101,13 @@ Derlenmiş sürüm varsa onu açar, yoksa derleyip açar (Rust ve MSVC Build Too
 | Otomatik başlat | Telefon takılınca canlı görüntü kendiliğinden başlar (ayarlar hatırlanır) |
 | Kayıtlar | Telefondaki fotoğraf ve videolar gün gün; hangilerinin PC'de olduğu (✓), **Yenileri PC'ye aktar** (ilerleme, hız, kalan süre, İptal), seçilenleri aktar, Dosya Gezgini'nde göster |
 | Güvenli silme | **Seçilenleri telefondan sil** ya da "Aktardıktan sonra telefondan sil". Her iki yol da onay ister; bir dosya ancak PC'deki kopyasının boyutu silmeden hemen önce doğrulanırsa silinir |
+| Wi-Fi | **Wi-Fi'ye geç** (USB takılıyken): telefonun Wi-Fi'sini açar, aynı ağdaysa kablosuz bağlanır, kablo çıkarılabilir. **Wi-Fi'yi kapat** Wi-Fi'yi kapatıp bağlantıyı USB'ye geri alır. Son adres hatırlanır; telefon yeniden başlarsa bir kez USB gerekir |
 
 Sıradakiler: Bakım (temizlik, pil testi), Konsol, stand ekleri, tek `.exe` paketi.
 
 Arka planda açık kaynaklı [scrcpy](https://github.com/Genymobile/scrcpy) v5.1'in sunucu dosyası kullanılıyor (`app/src-tauri/resources/scrcpy-server`, SHA-256 `7adb82c9…1739`). Telefona hiçbir uygulama yüklenmiyor; yayın sırasında geçici olarak çalışıp kapanıyor, uygulama kapanınca tünelleri de temizleniyor.
 
-> Eski tarayıcı tabanlı canlı izleme sitesi (`canli/`, Node.js) Capone'un canlı görüntüsü çalışınca kaldırıldı. Wi-Fi ile bağlanma özelliği Capone'a sonraki aşamalarda eklenecek.
+> Eski tarayıcı tabanlı canlı izleme sitesi (`canli/`, Node.js) Capone'un canlı görüntüsü çalışınca kaldırıldı. Wi-Fi ile bağlanma Capone'a taşındı (Canlı sekmesi → Bağlantı). Telefon evdeki ağa bağlanırsa internete de çıkar; Wi-Fi'yi yalnız gerektiğinde açın.
 
 ### 7. Bekleme tüketimi testi
 Hangi servisin ne kadar pil yediğini ölçmek için:

@@ -138,3 +138,11 @@ kbd { font: 11px ui-monospace, Consolas, monospace; background: #22252a; border:
 .modal h2 { margin: 0 0 8px; font-size: 17px; }
 .modal p { margin: 0 0 18px; color: var(--muted); white-space: pre-wrap; line-height: 1.5; }
 .modal .dugmeler { display: flex; justify-content: flex-end; gap: 10px; }
+
+/* ---------------- Wi-Fi */
+.bag-durum { margin: 0; font-size: 13px; display: flex; align-items: center; gap: 8px; }
+.bag-durum::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--ok); }
+.bag-durum.wifi::before { background: #5aa9ff; }
+.bos-btn { margin-top: 18px; }
+#wifiNot { margin-top: 10px; max-width: 420px; }
+#wifiNot.err { color: var(--bad); }

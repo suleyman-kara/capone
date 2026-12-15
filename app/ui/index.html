@@ -37,6 +37,8 @@
         <img src="assets/logo.png" alt="" class="empty-logo">
         <h2 id="bosBaslik">Telefon bekleniyor</h2>
         <p id="bosMetin">Telefonu USB kablosuyla bağla. USB hata ayıklama açık olmalı.</p>
+        <button class="btn primary bos-btn" id="btnWifiBaglan" hidden>Wi-Fi ile bağlan</button>
+        <p class="hint" id="wifiNot"></p>
       </div>
       <div class="live" id="canliAlan" hidden>
         <div class="stage">
@@ -79,6 +81,16 @@
               <button class="btn" id="kWake">☀ Uyandır</button>
             </div>
             <p class="hint">Görüntüye tıklamak telefona dokunmak demek. Kısayollar: <kbd>Space</kbd> çek, <kbd>Esc</kbd> geri.</p>
+          </div>
+          <div class="psec">
+            <h3>Bağlantı</h3>
+            <p class="bag-durum" id="bagDurum"></p>
+            <div class="row">
+              <button class="btn grow" id="btnWifi">Wi-Fi'ye geç</button>
+              <button class="btn grow" id="btnWifiKapat">Wi-Fi'yi kapat</button>
+            </div>
+            <button class="btn" id="btnWifiAyar">Telefonun Wi-Fi ayarlarını aç</button>
+            <p class="hint">Telefon USB'deyken "Wi-Fi'ye geç"e bas; "hazır" yazınca kabloyu çıkarabilirsin. Telefon ile bilgisayar aynı ağda olmalı. Wi-Fi pil harcar, işin bitince kapat.</p>
           </div>
           <p class="msg" id="msg"></p>
         </aside>

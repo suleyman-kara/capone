@@ -67,6 +67,7 @@ function baglantiGoster() {
   }
   clearTimeout(durumZamanlayici);
   if (hazir.length) durumYenile();
+  wifiGuncelle();
 }
 
 async function durumYenile() {
@@ -100,6 +101,7 @@ function durumGoster(d) {
   $('kUcak').textContent = evetHayir(d.ucak_modu);
   $('kWifi').textContent = evetHayir(d.wifi_acik);
   $('kIp').textContent = d.ip || '–';
+  telefonWifi = !!d.wifi_acik; wifiGuncelle();
 }
 
 // ------------------------------------------------------------- canlı görüntü
@@ -254,6 +256,58 @@ document.addEventListener('keydown', (e) => {
   if (e.code === 'Space') { e.preventDefault(); tus(25); }
   if (e.code === 'Escape') tus(4);
 });
+
+// ------------------------------------------------------------- Wi-Fi
+let telefonWifi = false, wifiMesgul = false;
+const wifiAdres = () => ayar.al('wifiAdres', null);
+
+function wifiGuncelle() {
+  const usb = cihazListesi.find((c) => c.durum === 'device' && !c.wifi);
+  const kab = cihazListesi.find((c) => c.durum === 'device' && c.wifi);
+  const d = $('bagDurum');
+  d.classList.toggle('wifi', !!kab);
+  d.textContent = usb && kab ? `USB + Wi-Fi (${kab.seri}) · kablo çıkarılabilir` : kab ? `Wi-Fi ile bağlı (${kab.seri})` : usb ? 'USB ile bağlı' : '';
+  $('btnWifi').disabled = wifiMesgul || !usb || !!kab;
+  $('btnWifiKapat').disabled = wifiMesgul || !(kab || telefonWifi);
+  $('btnWifiAyar').disabled = wifiMesgul || !(usb || kab);
+  const a = wifiAdres();
+  $('btnWifiBaglan').hidden = hazirMi() || !a;
+  $('btnWifiBaglan').disabled = wifiMesgul;
+  if (a) $('btnWifiBaglan').textContent = `Wi-Fi ile bağlan (${a})`;
+}
+
+async function wifiIs(is) {
+  wifiMesgul = true; wifiGuncelle();
+  try { await is(); } finally { wifiMesgul = false; wifiGuncelle(); }
+}
+
+$('btnWifi').onclick = () => wifiIs(async () => {
+  mesaj('Wi-Fi hazırlanıyor… (adb bir an kopup geri gelebilir)');
+  try {
+    const r = await invoke('wifi_hazirla');
+    if (r.durum === 'baglandi') ayar.koy('wifiAdres', r.adres);
+    mesaj(r.mesaj, r.durum !== 'baglandi');
+  } catch (e) { mesaj(String(e), true); }
+});
+
+$('btnWifiKapat').onclick = () => wifiIs(async () => {
+  mesaj('Wi-Fi kapatılıyor…');
+  try { mesaj(await invoke('wifi_kapat')); ayar.koy('wifiAdres', null); telefonWifi = false; }
+  catch (e) { mesaj(String(e), true); }
+});
+
+$('btnWifiAyar').onclick = () => invoke('wifi_ayarlari').catch((e) => mesaj(String(e), true));
+
+async function wifiBaglan(sessiz) {
+  const a = wifiAdres(); if (!a) return;
+  const n = $('wifiNot'); n.classList.remove('err');
+  if (!sessiz) n.textContent = 'Bağlanıyor…';
+  await wifiIs(async () => {
+    try { await invoke('wifi_baglan', { adres: a }); n.textContent = ''; }
+    catch (e) { if (!sessiz) { n.textContent = String(e); n.classList.add('err'); } }
+  });
+}
+$('btnWifiBaglan').onclick = () => wifiBaglan(false);
 
 // ------------------------------------------------------------- onay penceresi
 function onayla(baslik, metin, tamam = 'Tamam') {
@@ -414,4 +468,5 @@ listen('aktarim', (e) => {
   await listen('cihazlar', (e) => { cihazListesi = e.payload; baglantiGoster(); });
   cihazListesi = await invoke('cihazlar');
   baglantiGoster();
+  if (!hazirMi() && wifiAdres()) setTimeout(() => !hazirMi() && wifiBaglan(true), 1500);
 })();

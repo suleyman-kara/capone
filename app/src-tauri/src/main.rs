@@ -6,6 +6,7 @@ mod adb;
 mod device;
 mod kayitlar;
 mod scrcpy;
+mod wifi;
 
 use adb::{Adb, Cihaz, Izleyici};
 use serde::Serialize;
@@ -180,6 +181,36 @@ fn klasor_ac(u: State<'_, Uygulama>, gun: Option<String>, ad: Option<String>) ->
     kayitlar::gezginde_ac(&u.kayit_kok, gun.as_deref(), ad.as_deref())
 }
 
+// ------------------------------------------------------------------ Wi-Fi
+
+#[tauri::command]
+async fn wifi_hazirla(u: State<'_, Uygulama>) -> Result<wifi::Sonuc, String> {
+    let adb = u.adb()?;
+    let usb = u.izleyici.cihazlar.lock().unwrap().iter().find(|c| c.hazir() && !c.wifi).cloned();
+    let usb = usb.ok_or("Wi-Fi'ye geçmek için telefon USB ile bağlı olmalı")?;
+    wifi::hazirla(adb, &usb.seri).await
+}
+
+#[tauri::command]
+async fn wifi_baglan(u: State<'_, Uygulama>, adres: String) -> Result<(), String> {
+    wifi::baglan(u.adb()?, &adres).await
+}
+
+#[tauri::command]
+async fn wifi_kapat(u: State<'_, Uygulama>) -> Result<String, String> {
+    let adb = u.adb()?;
+    let liste = u.izleyici.cihazlar.lock().unwrap().clone();
+    // yayın Wi-Fi üzerindeyse önce düzgünce kapat
+    u.yayin.durdur(adb).await;
+    wifi::kapat(adb, &liste).await
+}
+
+#[tauri::command]
+async fn wifi_ayarlari(u: State<'_, Uygulama>) -> Result<(), String> {
+    let c = u.secili()?;
+    u.adb()?.shell(&c.seri, "input keyevent KEYCODE_WAKEUP; am start -a android.settings.WIFI_SETTINGS").await.map(|_| ())
+}
+
 fn main() {
     tauri::Builder::default()
         .setup(|app| {
@@ -215,7 +246,11 @@ fn main() {
             kayit_aktar,
             aktarim_iptal,
             kayit_sil,
-            klasor_ac
+            klasor_ac,
+            wifi_hazirla,
+            wifi_baglan,
+            wifi_kapat,
+            wifi_ayarlari
         ])
         .build(tauri::generate_context!())
         .expect("uygulama başlatılamadı")
