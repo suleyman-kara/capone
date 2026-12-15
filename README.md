@@ -122,7 +122,7 @@ Repo kökünde yaklaşık 16 MB'lık `Capone.exe` oluşur. adb ve scrcpy sunucus
 
 Planın bütün aşamaları (0–7) bitti.
 
-Arka planda açık kaynaklı [scrcpy](https://github.com/Genymobile/scrcpy) v5.1'in sunucu dosyası kullanılıyor (`app/src-tauri/resources/scrcpy-server`, SHA-256 `7adb82c9…1739`). Telefona hiçbir uygulama yüklenmiyor; yayın sırasında geçici olarak çalışıp kapanıyor, uygulama kapanınca tünelleri de temizleniyor.
+Arka planda açık kaynaklı [scrcpy](https://github.com/Genymobile/scrcpy) v5.1'in sunucu dosyası kullanılıyor (`app/src-tauri/resources/scrcpy-server`; sürüm, adres ve SHA-256 değeri `araclar.json` içinde). Telefona hiçbir uygulama yüklenmiyor; yayın sırasında geçici olarak çalışıp kapanıyor, uygulama kapanınca tünelleri de temizleniyor.
 
 > Eski tarayıcı tabanlı canlı izleme sitesi (`canli/`, Node.js) Capone'un canlı görüntüsü çalışınca kaldırıldı. Wi-Fi ile bağlanma Capone'a taşındı (Canlı sekmesi → Bağlantı). Telefon evdeki ağa bağlanırsa internete de çıkar; Wi-Fi'yi yalnız gerektiğinde açın.
 

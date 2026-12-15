@@ -292,6 +292,14 @@ mod testler {
     use super::*;
 
     #[test]
+    fn sunucu_surumu_araclar_json_ile_ayni() {
+        // Telefona giden jar ile istemcinin bildirdiği sürüm aynı olmalı, yoksa sunucu açılmaz.
+        let araclar: serde_json::Value =
+            serde_json::from_str(include_str!("../../../araclar.json")).unwrap();
+        assert_eq!(araclar["scrcpy_server"]["surum"], SUNUCU_SURUMU);
+    }
+
+    #[test]
     fn mesaj_boyutlari() {
         // scrcpy testleriyle aynı boyutlar: tuş 14, dokunma 32 bayt
         assert_eq!(tus_mesaji(1, 66).len(), 14);

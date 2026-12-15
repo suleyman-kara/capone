@@ -1,0 +1,13 @@
+{
+  "platform_tools": {
+    "surum": "37.0.3",
+    "url": "https://dl.google.com/android/repository/platform-tools_r37.0.3-win.zip",
+    "sha256": "89d108360a3bf2924d3bea837239edaccc22fd6ff5befd3787c4348a9fe4f09d",
+    "dosyalar": ["adb.exe", "AdbWinApi.dll", "AdbWinUsbApi.dll", "NOTICE.txt"]
+  },
+  "scrcpy_server": {
+    "surum": "5.1",
+    "url": "https://github.com/Genymobile/scrcpy/releases/download/v5.1/scrcpy-server-v5.1",
+    "sha256": "7adb82c9634e015df3b34d7eef44a2a0fde4cd2a5d302a886e438e47f15c1739"
+  }
+}

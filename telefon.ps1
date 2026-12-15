@@ -36,30 +36,41 @@ param(
 
 $ErrorActionPreference = "Stop"
 $adb = Join-Path $PSScriptRoot "platform-tools\adb.exe"
-$ScrcpySurum = "5.1"
-$ScrcpySha256 = "7adb82c9634e015df3b34d7eef44a2a0fde4cd2a5d302a886e438e47f15c1739"
 
 if ($Islem -eq "Kurulum") {
+    # Sürümler, adresler ve SHA-256 değerleri tek yerde: araclar.json (CI de aynı dosyayı kullanır).
+    $araclar = Get-Content (Join-Path $PSScriptRoot "araclar.json") -Raw -Encoding UTF8 | ConvertFrom-Json
+    $pt = $araclar.platform_tools
+    $sc = $araclar.scrcpy_server
     [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
-    if (-not (Test-Path $adb)) {
-        $zip = Join-Path $env:TEMP "platform-tools-latest-windows.zip"
-        Write-Host "Android Platform Tools indiriliyor (Google)..."
-        Invoke-WebRequest "https://dl.google.com/android/repository/platform-tools-latest-windows.zip" -OutFile $zip -UseBasicParsing
+    $ptKlasor = Join-Path $PSScriptRoot "platform-tools"
+    $kurulu = $null
+    $ozellik = Join-Path $ptKlasor "source.properties"
+    if ((Test-Path $adb) -and (Test-Path $ozellik)) {
+        $satir = Select-String -Path $ozellik -Pattern '^Pkg\.Revision=(.+)$' | Select-Object -First 1
+        if ($satir) { $kurulu = $satir.Matches[0].Groups[1].Value.Trim() }
+    }
+    if ($kurulu -ne $pt.surum) {
+        $zip = Join-Path $env:TEMP "platform-tools_r$($pt.surum)-win.zip"
+        Write-Host "Android Platform Tools $($pt.surum) indiriliyor (Google)..."
+        Invoke-WebRequest $pt.url -OutFile $zip -UseBasicParsing
+        if ((Get-FileHash $zip -Algorithm SHA256).Hash -ne $pt.sha256.ToUpper()) { Remove-Item $zip; throw "Platform Tools zip'inin SHA-256 değeri tutmadı, silindi." }
+        if (Test-Path $ptKlasor) { Remove-Item $ptKlasor -Recurse -Force }
         Expand-Archive $zip -DestinationPath $PSScriptRoot -Force
         Remove-Item $zip
         $imza = Get-AuthenticodeSignature $adb
         if ($imza.Status -ne "Valid" -or $imza.SignerCertificate.Subject -notmatch "Google LLC") {
-            Remove-Item (Join-Path $PSScriptRoot "platform-tools") -Recurse -Force
+            Remove-Item $ptKlasor -Recurse -Force
             throw "adb.exe imzası doğrulanamadı, silindi."
         }
-        Write-Host "ADB hazır (Google imzası geçerli)."
-    } else { Write-Host "ADB zaten var." }
+        Write-Host "ADB $($pt.surum) hazır (SHA-256 ve Google imzası doğrulandı)."
+    } else { Write-Host "ADB $kurulu zaten var." }
     $jar = Join-Path $PSScriptRoot "app\src-tauri\resources\scrcpy-server"
-    if (-not (Test-Path $jar) -or (Get-FileHash $jar -Algorithm SHA256).Hash -ne $ScrcpySha256.ToUpper()) {
+    if (-not (Test-Path $jar) -or (Get-FileHash $jar -Algorithm SHA256).Hash -ne $sc.sha256.ToUpper()) {
         New-Item -ItemType Directory -Force (Split-Path $jar) | Out-Null
-        Write-Host "scrcpy sunucusu v$ScrcpySurum indiriliyor (GitHub)..."
-        Invoke-WebRequest "https://github.com/Genymobile/scrcpy/releases/download/v$ScrcpySurum/scrcpy-server-v$ScrcpySurum" -OutFile $jar -UseBasicParsing
-        if ((Get-FileHash $jar -Algorithm SHA256).Hash -ne $ScrcpySha256.ToUpper()) { Remove-Item $jar; throw "scrcpy sunucusunun SHA-256 değeri tutmadı, silindi." }
+        Write-Host "scrcpy sunucusu v$($sc.surum) indiriliyor (GitHub)..."
+        Invoke-WebRequest $sc.url -OutFile $jar -UseBasicParsing
+        if ((Get-FileHash $jar -Algorithm SHA256).Hash -ne $sc.sha256.ToUpper()) { Remove-Item $jar; throw "scrcpy sunucusunun SHA-256 değeri tutmadı, silindi." }
         Write-Host "scrcpy sunucusu hazır (SHA-256 doğrulandı)."
     } else { Write-Host "scrcpy sunucusu zaten var." }
     if (-not (Test-Path "$env:USERPROFILE\.cargo\bin\cargo.exe")) { Write-Host "Not: Capone'u derlemek için Rust (rustup) ve MSVC Build Tools gerekli. Bkz. PLAN.md" -ForegroundColor Yellow }
