@@ -5,6 +5,9 @@ on:
     branches: [main]
   pull_request:
   workflow_dispatch:
+  schedule:
+    # Haftalık (pazartesi 06:00 UTC): araç sürüm denetimi ve yeni Rust sürümüyle derleme.
+    - cron: "0 6 * * 1"
 
 permissions:
   contents: read
@@ -44,3 +47,15 @@ jobs:
 
       - name: cargo test
         run: cargo test --locked
+
+  araclar:
+    name: Araç sürüm denetimi
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: adb ve scrcpy-server sürümleri
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: ./.github/surum-denetimi.ps1
