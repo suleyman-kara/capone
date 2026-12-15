@@ -102,7 +102,7 @@ Derlenmiş sürüm varsa onu açar, yoksa derleyip açar (Rust ve MSVC Build Too
 | Kayıtlar | Telefondaki fotoğraf ve videolar gün gün; hangilerinin PC'de olduğu (✓), **Yenileri PC'ye aktar** (ilerleme, hız, kalan süre, İptal), seçilenleri aktar, Dosya Gezgini'nde göster |
 | Güvenli silme | **Seçilenleri telefondan sil** ya da "Aktardıktan sonra telefondan sil". Her iki yol da onay ister; bir dosya ancak PC'deki kopyasının boyutu silmeden hemen önce doğrulanırsa silinir |
 | Wi-Fi | **Wi-Fi'ye geç** (USB takılıyken): telefonun Wi-Fi'sini açar, aynı ağdaysa kablosuz bağlanır, kablo çıkarılabilir. **Wi-Fi'yi kapat** Wi-Fi'yi kapatıp bağlantıyı USB'ye geri alır. Son adres hatırlanır; telefon yeniden başlarsa bir kez USB gerekir |
-| Bakım: temizlik | 132 paketlik liste (`paketler.json`) gruplar halinde; her paketin durumu (kaldırıldı / yüklü / bu telefonda yok), paket, grup ya da hepsi için Kaldır / Geri yükle |
+| Bakım: temizlik | 132 paketlik liste (`paketler.json`) gruplar halinde; her paketin durumu (kaldırıldı / devre dışı / yüklü / bu telefonda yok), paket, grup ya da hepsi için Kaldır / Geri yükle. Samsung'un kaldırmaya izin vermediği korumalı paketler (ör. oyun optimizasyon servisi) devre dışı bırakılır |
 | Bakım: ayarlar | Pil ayarlarının şu anki hali ile kamera ve varsayılan değerleri yan yana; **Kamera ayarlarını uygula**, **Varsayılana dön**, **Ana ekranı sıfırla**, **Telefonu yeniden başlat** (hepsi onaylı) |
 | Bakım: pil | Pil sağlığı, voltaj, kapasite; son sıfırlamadan beri pilde geçen süre, harcanan mAh ve en çok harcayanlar; **Pil testini başlat** (PilTesti/PilRaporu'nun karşılığı) |
 

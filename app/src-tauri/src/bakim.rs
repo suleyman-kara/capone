@@ -47,7 +47,8 @@ fn listede_mi(l: &Liste, paket: &str) -> bool {
 #[derive(Debug, Serialize)]
 pub struct PaketDurumu {
     pub ad: String,
-    /// "kaldirildi" (kullanıcı 0 için kaldırılmış, geri yüklenebilir), "yuklu" ya da "yok" (bu telefonda hiç yok)
+    /// "kaldirildi" (kullanıcı 0 için kaldırılmış, geri yüklenebilir), "devre_disi" (kaldırılamadığı için
+    /// devre dışı bırakılmış), "yuklu" ya da "yok" (bu telefonda hiç yok)
     pub durum: &'static str,
 }
 
@@ -90,8 +91,10 @@ fn paket_adlari(metin: &str) -> HashSet<String> {
         .collect()
 }
 
-fn paket_durumu(tum: &HashSet<String>, yuklu: &HashSet<String>, p: &str) -> &'static str {
-    if yuklu.contains(p) {
+fn paket_durumu(tum: &HashSet<String>, yuklu: &HashSet<String>, kapali: &HashSet<String>, p: &str) -> &'static str {
+    if yuklu.contains(p) && kapali.contains(p) {
+        "devre_disi"
+    } else if yuklu.contains(p) {
         "yuklu"
     } else if tum.contains(p) {
         "kaldirildi"
@@ -108,6 +111,7 @@ pub async fn durum(adb: &Adb, seri: &str) -> Result<Durum, String> {
     let l = liste();
     let tum = paket_adlari(&adb.shell(seri, "pm list packages -u").await?);
     let yuklu = paket_adlari(&adb.shell(seri, "pm list packages").await?);
+    let kapali = paket_adlari(&adb.shell(seri, "pm list packages -d").await?);
 
     // tüm ayarları ve özel durumları tek çağrıda oku: her satır "anahtar=değer"
     let mut komut = String::new();
@@ -134,7 +138,7 @@ pub async fn durum(adb: &Adb, seri: &str) -> Result<Durum, String> {
             .iter()
             .map(|g| GrupDurumu {
                 ad: g.ad.clone(),
-                paketler: g.paketler.iter().map(|p| PaketDurumu { ad: p.clone(), durum: paket_durumu(&tum, &yuklu, p) }).collect(),
+                paketler: g.paketler.iter().map(|p| PaketDurumu { ad: p.clone(), durum: paket_durumu(&tum, &yuklu, &kapali, p) }).collect(),
             })
             .collect(),
         ayarlar: l
@@ -164,16 +168,30 @@ struct Ilerleme {
 #[derive(Debug, Default, Serialize)]
 pub struct IslemSonucu {
     pub basarili: usize,
+    /// Kaldırılamayıp (korumalı sistem paketi) devre dışı bırakılanlar
+    pub devre_disi: Vec<String>,
     pub hatalar: Vec<String>,
 }
 
-/// Bir paketin işlem çıktısı başarılı mı? Zaten kaldırılmış paket için "not installed for 0"
-/// döner; bu da istenen sonuç olduğu için başarılı sayılır.
-fn basarili_mi(kaldir: bool, cikti: &str) -> bool {
+/// Bir paketin işlem sonucu. Zaten kaldırılmış paket için "not installed for 0" döner; bu da
+/// istenen sonuç olduğu için başarılı sayılır.
+#[derive(Debug, PartialEq)]
+enum Sonuc {
+    Tamam,
+    Hata,
+}
+
+fn sonuc_oku(kaldir: bool, cikti: &str) -> Sonuc {
     if kaldir {
-        cikti.contains("Success") || cikti.contains("not installed for 0")
+        if cikti.contains("Success") || cikti.contains("not installed for 0") {
+            Sonuc::Tamam
+        } else {
+            Sonuc::Hata
+        }
+    } else if cikti.contains("installed for user") {
+        Sonuc::Tamam
     } else {
-        cikti.contains("installed for user")
+        Sonuc::Hata
     }
 }
 
@@ -201,19 +219,49 @@ pub async fn paket_islem(app: &AppHandle, adb: &Adb, seri: &str, paketler: &[Str
     if let Some(p) = paketler.iter().find(|p| !listede_mi(&l, p)) {
         return Err(format!("{p} temizlik listesinde değil"));
     }
-    let komut = if kaldir { "pm uninstall --user 0" } else { "cmd package install-existing --user 0" };
     let n = paketler.len();
     let mut sonuc = IslemSonucu::default();
     for (gi, grup) in paketler.chunks(8).enumerate() {
         let _ = app.emit("bakim", Ilerleme { i: gi * 8, n, paket: grup[0].clone() });
-        let betik: String = grup.iter().map(|p| format!("echo @@{p}; {komut} {p} 2>&1; ")).collect();
+        // sondaki "true": son paketin hata kodu tüm çağrıyı hatalı göstermesin
+        let mut betik: String = grup
+            .iter()
+            .map(|p| {
+                if kaldir {
+                    format!("echo @@{p}; pm uninstall --user 0 {p} 2>&1; ")
+                } else {
+                    format!("echo @@{p}; cmd package install-existing --user 0 {p} 2>&1; pm enable --user 0 {p} >/dev/null 2>&1; ")
+                }
+            })
+            .collect();
+        betik += "true";
         let cikti = adb.calistir(Some(seri), &["shell", &betik], Duration::from_secs(120)).await?;
         let bolum = ciktiyi_bol(&cikti);
         for p in grup {
             match bolum.iter().find(|(ad, _)| ad == p) {
-                Some((_, c)) if basarili_mi(kaldir, c) => sonuc.basarili += 1,
+                Some((_, c)) if sonuc_oku(kaldir, c) == Sonuc::Tamam => sonuc.basarili += 1,
                 Some((_, c)) => sonuc.hatalar.push(format!("{p}: {}", if c.is_empty() { "yanıt yok" } else { c })),
                 None => sonuc.hatalar.push(format!("{p}: yanıt yok")),
+            }
+        }
+    }
+    if kaldir && sonuc.basarili > 0 {
+        // Samsung bazı korumalı paketleri "Success" dedikten kısa süre sonra geri getirir.
+        // Bekleyip tekrar bak; hâlâ yüklü olanları devre dışı bırak.
+        tokio::time::sleep(Duration::from_secs(2)).await;
+        let yuklu = paket_adlari(&adb.shell(seri, "pm list packages").await?);
+        let kalan: Vec<&String> = paketler.iter().filter(|p| yuklu.contains(*p) && !sonuc.hatalar.iter().any(|h| h.starts_with(&format!("{p}:")))).collect();
+        if !kalan.is_empty() {
+            let betik: String = kalan.iter().map(|p| format!("echo @@{p}; pm disable-user --user 0 {p} 2>&1; ")).collect::<String>() + "true";
+            let cikti = adb.calistir(Some(seri), &["shell", &betik], Duration::from_secs(60)).await?;
+            let bolum = ciktiyi_bol(&cikti);
+            for p in kalan {
+                sonuc.basarili -= 1;
+                match bolum.iter().find(|(ad, _)| ad == p) {
+                    Some((_, c)) if c.contains("new state: disabled") => sonuc.devre_disi.push(p.clone()),
+                    Some((_, c)) => sonuc.hatalar.push(format!("{p}: kaldırılamadı, devre dışı da bırakılamadı ({c})")),
+                    None => sonuc.hatalar.push(format!("{p}: kaldırılamadı")),
+                }
             }
         }
     }
@@ -468,10 +516,12 @@ mod testler {
     #[test]
     fn paket_durumlari() {
         let tum = paket_adlari("package:a\npackage:b\npackage:c uid:10001\n");
-        let yuklu = paket_adlari("package:a\n");
-        assert_eq!(paket_durumu(&tum, &yuklu, "a"), "yuklu");
-        assert_eq!(paket_durumu(&tum, &yuklu, "c"), "kaldirildi");
-        assert_eq!(paket_durumu(&tum, &yuklu, "x"), "yok");
+        let yuklu = paket_adlari("package:a\npackage:b\n");
+        let kapali = paket_adlari("package:b\n");
+        assert_eq!(paket_durumu(&tum, &yuklu, &kapali, "a"), "yuklu");
+        assert_eq!(paket_durumu(&tum, &yuklu, &kapali, "b"), "devre_disi");
+        assert_eq!(paket_durumu(&tum, &yuklu, &kapali, "c"), "kaldirildi");
+        assert_eq!(paket_durumu(&tum, &yuklu, &kapali, "x"), "yok");
     }
 
     #[test]
@@ -479,11 +529,11 @@ mod testler {
         let m = "@@com.a\nSuccess\n@@com.b\nFailure [not installed for 0]\n@@com.c\nFailure [DELETE_FAILED_INTERNAL_ERROR]\n";
         let b = ciktiyi_bol(m);
         assert_eq!(b.len(), 3);
-        assert!(basarili_mi(true, &b[0].1));
-        assert!(basarili_mi(true, &b[1].1));
-        assert!(!basarili_mi(true, &b[2].1));
-        assert!(basarili_mi(false, "Package com.android.egg installed for user: 0"));
-        assert!(!basarili_mi(false, "Package com.x doesn't exist"));
+        assert_eq!(sonuc_oku(true, &b[0].1), Sonuc::Tamam);
+        assert_eq!(sonuc_oku(true, &b[1].1), Sonuc::Tamam);
+        assert_eq!(sonuc_oku(true, &b[2].1), Sonuc::Hata);
+        assert_eq!(sonuc_oku(false, "Package com.android.egg installed for user: 0"), Sonuc::Tamam);
+        assert_eq!(sonuc_oku(false, "Package com.x doesn't exist"), Sonuc::Hata);
     }
 
     #[test]

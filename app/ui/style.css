@@ -190,3 +190,4 @@ kbd { font: 11px ui-monospace, Consolas, monospace; background: #22252a; border:
 .tk b { text-align: right; font-weight: 500; font-variant-numeric: tabular-nums; }
 .tk i { grid-column: 1 / -1; height: 3px; border-radius: 99px; background: var(--accent); opacity: .8; }
 .tuketim .bos-not { color: var(--muted); }
+.pill.devre_disi { background: #1b2a3d; color: #8cc4ff; }

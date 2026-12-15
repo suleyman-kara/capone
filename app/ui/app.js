@@ -463,7 +463,8 @@ listen('aktarim', (e) => {
 let bakim = null, bakimYuklendi = false, bakimMesgul = false;
 const acikGruplar = new Set();
 const bmsg = (id, t, hata) => { const m = $(id); m.textContent = t || ''; m.classList.toggle('err', !!hata); };
-const DURUM_AD = { kaldirildi: 'Kaldırıldı', yuklu: 'Yüklü', yok: 'Bu telefonda yok' };
+const DURUM_AD = { kaldirildi: 'Kaldırıldı', devre_disi: 'Devre dışı', yuklu: 'Yüklü', yok: 'Bu telefonda yok' };
+const temiz = (p) => p.durum === 'kaldirildi' || p.durum === 'devre_disi';
 
 function bakimDugmeleri() {
   document.querySelectorAll('#kartlar .bolum button, #kartlar .ikili button').forEach((b) => { b.disabled = bakimMesgul; });
@@ -484,16 +485,17 @@ async function bakimYenile() {
 
 function grupSayaci(g) {
   const var_ = g.paketler.filter((p) => p.durum !== 'yok');
-  return { k: var_.filter((p) => p.durum === 'kaldirildi').length, n: var_.length };
+  return { k: var_.filter(temiz).length, n: var_.length };
 }
 
 function bakimCiz() {
   if (!bakim) return;
   // temizlik
   const tum = bakim.gruplar.flatMap((g) => g.paketler);
-  const k = tum.filter((p) => p.durum === 'kaldirildi').length, y = tum.filter((p) => p.durum === 'yuklu').length;
+  const kd = tum.filter((p) => p.durum === 'devre_disi').length;
+  const k = tum.filter(temiz).length, y = tum.filter((p) => p.durum === 'yuklu').length;
   const yok = tum.length - k - y;
-  $('tOzet').textContent = `${k} kaldırıldı · ${y} yüklü` + (yok ? ` · ${yok} bu telefonda yok` : '');
+  $('tOzet').textContent = `${k - kd} kaldırıldı` + (kd ? ` · ${kd} devre dışı` : '') + ` · ${y} yüklü` + (yok ? ` · ${yok} bu telefonda yok` : '');
   const kap = $('gruplar');
   kap.textContent = '';
   for (const g of bakim.gruplar) {
@@ -504,11 +506,11 @@ function bakimCiz() {
     const sum = document.createElement('summary');
     const ad = document.createElement('span'); ad.className = 'gad'; ad.textContent = g.ad;
     const say = document.createElement('span'); say.className = 'say';
-    say.textContent = s.n ? `${s.k} / ${s.n} kaldırıldı` : 'bu telefonda yok';
+    say.textContent = s.n ? `${s.k} / ${s.n} temiz` : 'bu telefonda yok';
     say.classList.toggle('ok', s.n > 0 && s.k === s.n);
     sum.append(ad, say);
     const kalan = g.paketler.filter((p) => p.durum === 'yuklu').map((p) => p.ad);
-    const geri = g.paketler.filter((p) => p.durum === 'kaldirildi').map((p) => p.ad);
+    const geri = g.paketler.filter(temiz).map((p) => p.ad);
     const gb = document.createElement('button');
     gb.className = 'btn kucuk';
     gb.textContent = kalan.length ? 'Grubu kaldır' : 'Grubu geri yükle';
@@ -581,6 +583,7 @@ async function paketIslem(paketler, kaldir, grupAdi) {
     try {
       const r = await invoke('paket_islem', { paketler, kaldir });
       bmsg('bMsg', `${r.basarili} / ${paketler.length} paket ${kaldir ? 'kaldırıldı' : 'geri yüklendi'}` +
+        (r.devre_disi.length ? `\n${r.devre_disi.length} paket korumalı olduğu için kaldırılamadı, devre dışı bırakıldı (çalışmaz): ${r.devre_disi.join(', ')}` : '') +
         (r.hatalar.length ? '\n' + r.hatalar.join('\n') : ''), r.hatalar.length > 0);
     } catch (e) { bmsg('bMsg', String(e), true); }
     $('bIlerleme').hidden = true;
@@ -597,7 +600,7 @@ listen('bakim', (e) => {
 
 $('btnBYenile').onclick = () => bakimIs(bakimYenile);
 $('btnHepsiKaldir').onclick = () => paketIslem(bakim.gruplar.flatMap((g) => g.paketler).filter((p) => p.durum === 'yuklu').map((p) => p.ad), true);
-$('btnHepsiGeri').onclick = () => paketIslem(bakim.gruplar.flatMap((g) => g.paketler).filter((p) => p.durum === 'kaldirildi').map((p) => p.ad), false);
+$('btnHepsiGeri').onclick = () => paketIslem(bakim.gruplar.flatMap((g) => g.paketler).filter(temiz).map((p) => p.ad), false);
 
 $('btnKameraAyar').onclick = async () => {
   const ok = await onayla('Kamera ayarları uygulansın mı?',

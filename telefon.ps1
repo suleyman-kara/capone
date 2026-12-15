@@ -163,6 +163,13 @@ switch ($Islem) {
             $r = (Invoke-Adb shell pm uninstall --user 0 $p) -join " "
             if ($r -match "Success") { $ok++ } else { Write-Host "$p : $r" -ForegroundColor Yellow }
         }
+        # Samsung bazı korumalı paketleri "Success" dedikten sonra geri getirir: hâlâ yüklü olanları devre dışı bırak
+        Start-Sleep -Seconds 2
+        $yuklu = Invoke-Adb shell pm list packages | ForEach-Object { $_ -replace '^package:', '' }
+        foreach ($p in $liste | Where-Object { $yuklu -contains $_ }) {
+            $r = (Invoke-Adb shell pm disable-user --user 0 $p) -join " "
+            if ($r -match "disabled") { $ok--; Write-Host "$p : kaldırılamadı, devre dışı bırakıldı" -ForegroundColor Cyan }
+        }
         Write-Host "Kaldırılan paket: $ok / $($liste.Count) (uyarılar zaten kaldırılmış olanlar olabilir)"
         if (-not $Paket) {
             Invoke-Adb shell svc wifi disable | Out-Null
@@ -184,6 +191,7 @@ switch ($Islem) {
         $ok = 0
         foreach ($p in $liste) {
             $r = (Invoke-Adb shell cmd package install-existing --user 0 $p) -join " "
+            Invoke-Adb shell pm enable --user 0 $p | Out-Null
             if ($r -match "installed for user") { $ok++ } else { Write-Host "$p : $r" -ForegroundColor Yellow }
         }
         Write-Host "Geri yüklenen paket: $ok / $($liste.Count)"
