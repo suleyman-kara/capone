@@ -66,168 +66,10 @@ if ($Islem -eq "Kurulum") {
 
 if (-not (Test-Path $adb)) { throw "adb.exe bulunamadı: $adb. Önce: .\telefon.ps1 Kurulum" }
 
-$Paketler = @(
-    # Facebook / Microsoft / Netflix / diğer üçüncü taraf
-    "com.facebook.katana"
-    "com.facebook.appmanager"
-    "com.facebook.services"
-    "com.facebook.system"
-    "com.microsoft.appmanager"
-    "com.microsoft.skydrive"
-    "com.netflix.mediaclient"
-    "com.netflix.partner.activation"
-    "com.hiya.star"
-    "com.aura.oobe.samsung.gl"
-    "com.diotek.sec.lookup.dictionary"
-    # Google uygulamaları
-    "com.android.chrome"
-    "com.google.android.apps.maps"
-    "com.google.android.apps.tachyon"
-    "com.google.android.gm"
-    "com.google.android.youtube"
-    "com.google.android.googlequicksearchbox"
-    "com.google.android.gms.location.history"
-    "com.google.android.apps.turbo"
-    "com.google.android.as"
-    "com.google.android.projection.gearhead"
-    "com.google.ar.core"
-    "com.google.audio.hearing.visualization.accessibility.scribe"
-    "com.google.android.feedback"
-    "com.google.android.printservice.recommendation"
-    "com.google.android.apps.carrier.carrierwifi"
-    "com.android.bips"
-    "com.android.bookmarkprovider"
-    "com.android.providers.partnerbookmarks"
-    "com.sec.android.app.chromecustomizations"
-    "com.android.dreams.basic"
-    "com.android.dreams.phototable"
-    "com.android.egg"
-    # Bixby / Samsung Free / öneriler
-    "com.samsung.android.app.spage"
-    "com.samsung.android.app.settings.bixby"
-    "com.samsung.android.bixbyvision.framework"
-    "com.samsung.android.visionintelligence"
-    "com.samsung.android.rubin.app"
-    "com.samsung.android.smartsuggestions"
-    "com.samsung.android.app.galaxyfinder"
-    "com.samsung.android.smartface"
-    # Oyun, AR emoji, çıkartmalar, AR doodle
-    "com.samsung.android.game.gamehome"
-    "com.samsung.android.game.gametools"
-    "com.samsung.android.game.gos"
-    "com.samsung.android.aremoji"
-    "com.samsung.android.aremojieditor"
-    "com.samsung.android.arzone"
-    "com.samsung.android.ardrawing"
-    "com.samsung.android.livestickers"
-    "com.samsung.android.stickercenter"
-    "com.sec.android.mimage.avatarstickers"
-    "com.samsung.android.app.camera.sticker.facearavatar.preload"
-    "com.sec.android.autodoodle.service"
-    "com.snap.camerakit.plugin.v1"
-    # Samsung hesap, bulut, mağaza, ödeme, Pass
-    "com.osp.app.signin"
-    "com.samsung.android.scloud"
-    "com.samsung.android.mobileservice"
-    "com.sec.android.app.samsungapps"
-    "com.samsung.android.themestore"
-    "com.samsung.android.samsungpass"
-    "com.samsung.android.samsungpassautofill"
-    "com.samsung.android.spayfw"
-    "com.sec.android.app.billing"
-    "com.samsung.android.kidsinstaller"
-    "com.samsung.android.app.watchmanagerstub"
-    "com.samsung.android.mateagent"
-    "com.samsung.android.service.health"
-    # Telemetri, uzaktan güncelleme, push, reklam/analiz
-    "com.sec.android.diagmonagent"
-    "com.samsung.android.dqagent"
-    "com.samsung.android.svcagent"
-    "com.sec.android.soagent"
-    "com.wssyncmldm"
-    "com.sec.spp.push"
-    "com.samsung.android.knox.analytics.uploader"
-    "com.samsung.android.knox.pushmanager"
-    "com.samsung.android.tadownloader"
-    "com.samsung.android.beaconmanager"
-    "com.samsung.android.ipsgeofence"
-    "com.samsung.android.location"
-    "com.samsung.android.mapsagent"
-    "com.samsung.android.app.omcagent"
-    "com.samsung.aasaservice"
-    # Bağlantı/paylaşım servisleri
-    "com.samsung.android.mdx"
-    "com.samsung.android.mdx.kit"
-    "com.samsung.android.mdecservice"
-    "com.samsung.android.mcfds"
-    "com.samsung.android.mcfserver"
-    "com.samsung.android.hdmapp"
-    "com.samsung.android.smartmirroring"
-    "com.samsung.android.privateshare"
-    "com.samsung.android.app.simplesharing"
-    "com.sec.android.easyMover.Agent"
-    "com.samsung.android.smartswitchassistant"
-    # Gereksiz arayüz parçaları
-    "com.samsung.android.app.appsedge"
-    "com.samsung.android.app.taskedge"
-    "com.samsung.android.app.clipboardedge"
-    "com.samsung.android.dynamiclock"
-    "com.samsung.android.da.daagent"
-    "com.samsung.android.appseparation"
-    "com.samsung.knox.securefolder"
-    "com.sec.android.app.fm"
-    "com.sec.android.widgetapp.webmanual"
-    "com.sec.android.widgetapp.easymodecontactswidget"
-    "com.samsung.android.app.reminder"
-    # A: Güvenli ekstralar
-    "com.samsung.android.fmm"
-    "com.samsung.android.forest"
-    "com.samsung.android.app.sharelive"
-    "com.samsung.android.aware.service"
-    "com.samsung.android.smartcallprovider"
-    "com.samsung.android.callbgprovider"
-    "com.sec.android.easyonehand"
-    "com.sec.android.app.magnifier"
-    "com.samsung.android.service.stplatform"
-    "com.samsung.android.service.peoplestripe"
-    "com.samsung.android.app.updatecenter"
-    "com.samsung.android.easysetup"
-    "com.google.android.syncadapters.calendar"
-    "com.google.android.syncadapters.contacts"
-    "com.google.android.tts"
-    # B: Mesajlar ve takvim
-    "com.samsung.android.messaging"
-    "com.samsung.rcs"
-    "com.samsung.android.calendar"
-    # C: Google Play Store
-    "com.android.vending"
-    # D: Google Play Hizmetleri ve bağlı Google servisleri
-    "com.google.android.as.oss"
-    "com.google.android.apps.restore"
-    "com.google.android.partnersetup"
-    "com.google.android.onetimeinitializer"
-    "com.google.android.configupdater"
-    "com.google.android.gms"
-    "com.google.android.gsf"
-    # Kurulum sihirbazı bildirimi ("App updates are ready")
-    "com.google.android.setupwizard"
-    # İnternet gelince TikTok/Lazada gibi uygulamaları otomatik yükleyen liste (uygulama ekranındaki boş simgeler)
-    "android.autoinstalls.config.samsung"
-)
-
-# Pil ayarları: [tablo, anahtar, temizlik değeri, varsayılan değer]
-$Ayarlar = @(
-    @("global", "mobile_data",                        "0",   "1"),
-    @("secure", "location_mode",                      "0",   "3"),
-    @("global", "window_animation_scale",             "0.5", "1.0"),
-    @("global", "transition_animation_scale",         "0.5", "1.0"),
-    @("global", "animator_duration_scale",            "0.5", "1.0"),
-    @("system", "haptic_feedback_enabled",            "0",   "1"),
-    @("global", "adaptive_battery_management_enabled","1",   "1"),
-    @("global", "auto_time",                          "0",   "1"),
-    @("global", "auto_time_zone",                     "0",   "1"),
-    @("global", "protect_battery",                    "1",   "0")
-)
+# Paket ve ayar listesi Capone ile ortak: paketler.json
+$Liste = Get-Content (Join-Path $PSScriptRoot "paketler.json") -Raw -Encoding UTF8 | ConvertFrom-Json
+$Paketler = @($Liste.gruplar | ForEach-Object { $_.paketler })
+$Ayarlar = @($Liste.ayarlar)   # her biri: tablo, anahtar, temiz (temizlik değeri), varsayilan
 
 function Invoke-Adb { & $adb @args 2>&1 | ForEach-Object { "$_".Trim() } }
 
@@ -329,7 +171,7 @@ switch ($Islem) {
             Invoke-Adb shell cmd connectivity airplane-mode enable | Out-Null
             Invoke-Adb shell cmd uimode night yes | Out-Null
             Invoke-Adb shell pm clear com.sec.android.app.launcher | Out-Null  # boş TikTok/Lazada simgelerini temizler
-            foreach ($a in $Ayarlar) { Invoke-Adb shell settings put $a[0] $a[1] $a[2] | Out-Null }
+            foreach ($a in $Ayarlar) { Invoke-Adb shell settings put $a.tablo $a.anahtar $a.temiz | Out-Null }
             foreach ($perm in "android.permission.ACCESS_FINE_LOCATION", "android.permission.ACCESS_COARSE_LOCATION") {
                 Invoke-Adb shell pm revoke com.sec.android.app.camera $perm | Out-Null
             }
@@ -350,7 +192,7 @@ switch ($Islem) {
             Invoke-Adb shell svc wifi enable | Out-Null
             Invoke-Adb shell svc bluetooth enable | Out-Null
             Invoke-Adb shell cmd uimode night no | Out-Null
-            foreach ($a in $Ayarlar) { Invoke-Adb shell settings put $a[0] $a[1] $a[3] | Out-Null }
+            foreach ($a in $Ayarlar) { Invoke-Adb shell settings put $a.tablo $a.anahtar $a.varsayilan | Out-Null }
             Write-Host "Ayarlar varsayılana döndü. Telefonu yeniden başlatman önerilir: platform-tools\adb.exe reboot"
         }
     }

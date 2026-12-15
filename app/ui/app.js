@@ -15,6 +15,7 @@ function sekmeAc(ad) {
   document.querySelectorAll('.page').forEach((p) => p.classList.toggle('active', p.id === 'p-' + ad));
   ayar.koy('sekme', ad);
   if (ad === 'kayitlar') setTimeout(() => hazirMi() && kayitYenile(), 0);
+  if (ad === 'bakim') setTimeout(bakimAc, 0);
 }
 document.querySelectorAll('.tab').forEach((b) => b.addEventListener('click', () => sekmeAc(b.dataset.tab)));
 sekmeAc(ayar.al('sekme', 'canli'));
@@ -56,6 +57,8 @@ function baglantiGoster() {
   $('kayitAlan').hidden = hazir.length === 0;
   if (hazir.length && !kayitYuklendi && $('p-kayitlar').classList.contains('active')) kayitYenile();
   if (!hazir.length) kayitYuklendi = false;
+  if (!hazir.length) bakimYuklendi = false;
+  else if ($('p-bakim').classList.contains('active')) setTimeout(bakimAc, 0);
   if (!hazir.length) {
     $('bosBaslik').textContent = izinBekleyen ? 'Telefonda izin ver' : 'Telefon bekleniyor';
     $('bosMetin').textContent = izinBekleyen
@@ -455,6 +458,232 @@ listen('aktarim', (e) => {
   const kalan = p.hiz > 0 ? (p.toplam_boyut - p.toplam_bayt) / p.hiz : 0;
   $('iHiz').textContent = p.hiz > 0 ? `${(p.hiz / 1e6).toFixed(1)} MB/sn · ${sureYaz(kalan)} kaldı` : '';
 });
+
+// ------------------------------------------------------------- bakım
+let bakim = null, bakimYuklendi = false, bakimMesgul = false;
+const acikGruplar = new Set();
+const bmsg = (id, t, hata) => { const m = $(id); m.textContent = t || ''; m.classList.toggle('err', !!hata); };
+const DURUM_AD = { kaldirildi: 'Kaldırıldı', yuklu: 'Yüklü', yok: 'Bu telefonda yok' };
+
+function bakimDugmeleri() {
+  document.querySelectorAll('#kartlar .bolum button, #kartlar .ikili button').forEach((b) => { b.disabled = bakimMesgul; });
+}
+async function bakimIs(fn) {
+  if (bakimMesgul) return;
+  bakimMesgul = true; bakimDugmeleri();
+  try { await fn(); } finally { bakimMesgul = false; bakimDugmeleri(); }
+}
+
+async function bakimYenile() {
+  try {
+    bakim = await invoke('bakim_durumu');
+    bakimYuklendi = true;
+    bakimCiz();
+  } catch (e) { bmsg('bMsg', String(e), true); }
+}
+
+function grupSayaci(g) {
+  const var_ = g.paketler.filter((p) => p.durum !== 'yok');
+  return { k: var_.filter((p) => p.durum === 'kaldirildi').length, n: var_.length };
+}
+
+function bakimCiz() {
+  if (!bakim) return;
+  // temizlik
+  const tum = bakim.gruplar.flatMap((g) => g.paketler);
+  const k = tum.filter((p) => p.durum === 'kaldirildi').length, y = tum.filter((p) => p.durum === 'yuklu').length;
+  const yok = tum.length - k - y;
+  $('tOzet').textContent = `${k} kaldırıldı · ${y} yüklü` + (yok ? ` · ${yok} bu telefonda yok` : '');
+  const kap = $('gruplar');
+  kap.textContent = '';
+  for (const g of bakim.gruplar) {
+    const s = grupSayaci(g);
+    const d = document.createElement('details');
+    d.className = 'grup'; d.open = acikGruplar.has(g.ad);
+    d.addEventListener('toggle', () => (d.open ? acikGruplar.add(g.ad) : acikGruplar.delete(g.ad)));
+    const sum = document.createElement('summary');
+    const ad = document.createElement('span'); ad.className = 'gad'; ad.textContent = g.ad;
+    const say = document.createElement('span'); say.className = 'say';
+    say.textContent = s.n ? `${s.k} / ${s.n} kaldırıldı` : 'bu telefonda yok';
+    say.classList.toggle('ok', s.n > 0 && s.k === s.n);
+    sum.append(ad, say);
+    const kalan = g.paketler.filter((p) => p.durum === 'yuklu').map((p) => p.ad);
+    const geri = g.paketler.filter((p) => p.durum === 'kaldirildi').map((p) => p.ad);
+    const gb = document.createElement('button');
+    gb.className = 'btn kucuk';
+    gb.textContent = kalan.length ? 'Grubu kaldır' : 'Grubu geri yükle';
+    gb.disabled = bakimMesgul || (!kalan.length && !geri.length);
+    gb.onclick = (e) => { e.preventDefault(); paketIslem(kalan.length ? kalan : geri, kalan.length > 0, g.ad); };
+    sum.append(gb);
+    const liste = document.createElement('div'); liste.className = 'paketler';
+    for (const p of g.paketler) {
+      const r = document.createElement('div'); r.className = 'pk';
+      const c = document.createElement('code'); c.textContent = p.ad; c.title = p.ad;
+      const pill = document.createElement('span'); pill.className = 'pill ' + p.durum; pill.textContent = DURUM_AD[p.durum];
+      r.append(c, pill);
+      if (p.durum !== 'yok') {
+        const b = document.createElement('button'); b.className = 'link';
+        b.textContent = p.durum === 'yuklu' ? 'Kaldır' : 'Geri yükle';
+        b.disabled = bakimMesgul;
+        b.onclick = () => paketIslem([p.ad], p.durum === 'yuklu');
+        r.append(b);
+      }
+      liste.append(r);
+    }
+    d.append(sum, liste);
+    kap.append(d);
+  }
+  $('btnHepsiKaldir').hidden = y === 0;
+  $('btnHepsiGeri').hidden = k === 0;
+
+  // ayarlar
+  const govde = $('ayarGovde');
+  govde.textContent = '';
+  let uygun = 0, toplam = 0;
+  const satir = (ad, simdi, kamera, varsayilan) => {
+    const tr = document.createElement('tr');
+    const tds = [ad, simdi ?? '?', kamera, varsayilan].map((t) => { const td = document.createElement('td'); td.textContent = t; return td; });
+    tds[1].className = simdi === kamera ? 'uygun' : 'farkli';
+    tds[2].className = tds[3].className = 'soluk';
+    tr.append(...tds); govde.append(tr);
+    toplam++; if (simdi === kamera) uygun++;
+  };
+  const ac = (v) => (v == null ? null : v ? 'Açık' : 'Kapalı');
+  const o = bakim.ozel;
+  satir('Uçak modu', ac(o.ucak), 'Açık', 'Kapalı');
+  satir('Wi-Fi', ac(o.wifi), 'Kapalı', 'Açık');
+  satir('Bluetooth', ac(o.bluetooth), 'Kapalı', 'Açık');
+  satir('Karanlık mod', ac(o.gece), 'Açık', 'Kapalı');
+  satir('Kameranın konum izni', o.kamera_konum == null ? 'Kapalı' : ac(o.kamera_konum), 'Kapalı', 'Sorar');
+  for (const a of bakim.ayarlar) {
+    const say = /scale$/.test(a.anahtar);
+    const yaz = (v) => (v == null ? null : say ? v.replace(/\.0$/, '') + '×' : v === '0' ? 'Kapalı' : 'Açık');
+    satir(a.aciklama, yaz(a.deger), yaz(a.temiz), yaz(a.varsayilan));
+  }
+  $('aOzet').textContent = `${uygun} / ${toplam} kamera ayarında`;
+  bakimDugmeleri();
+}
+
+async function paketIslem(paketler, kaldir, grupAdi) {
+  if (!paketler.length) return;
+  if (paketler.length > 1) {
+    const ne = grupAdi ? `"${grupAdi}" grubundaki ${paketler.length} paket` : `${paketler.length} paket`;
+    const ok = await onayla(kaldir ? 'Paketler kaldırılsın mı?' : 'Paketler geri yüklensin mi?',
+      kaldir ? `${ne} bu kullanıcı için kaldırılacak. İstediğin an geri yükleyebilirsin.`
+             : `${ne} geri yüklenecek. Telefon internete çıkarsa bunlar yeniden güncelleme ve bildirim gönderebilir.`,
+      kaldir ? 'Kaldır' : 'Geri yükle');
+    if (!ok) return;
+  }
+  await bakimIs(async () => {
+    bmsg('bMsg', '');
+    $('bIlerleme').hidden = false; $('bBar').style.width = '0%';
+    $('bPaket').textContent = kaldir ? 'Kaldırılıyor…' : 'Geri yükleniyor…'; $('bSayi').textContent = `0 / ${paketler.length}`;
+    try {
+      const r = await invoke('paket_islem', { paketler, kaldir });
+      bmsg('bMsg', `${r.basarili} / ${paketler.length} paket ${kaldir ? 'kaldırıldı' : 'geri yüklendi'}` +
+        (r.hatalar.length ? '\n' + r.hatalar.join('\n') : ''), r.hatalar.length > 0);
+    } catch (e) { bmsg('bMsg', String(e), true); }
+    $('bIlerleme').hidden = true;
+    await bakimYenile();
+  });
+}
+
+listen('bakim', (e) => {
+  const p = e.payload;
+  $('bBar').style.width = (p.n ? 100 * p.i / p.n : 0) + '%';
+  $('bSayi').textContent = `${p.i} / ${p.n}`;
+  if (p.paket) $('bPaket').textContent = p.paket;
+});
+
+$('btnBYenile').onclick = () => bakimIs(bakimYenile);
+$('btnHepsiKaldir').onclick = () => paketIslem(bakim.gruplar.flatMap((g) => g.paketler).filter((p) => p.durum === 'yuklu').map((p) => p.ad), true);
+$('btnHepsiGeri').onclick = () => paketIslem(bakim.gruplar.flatMap((g) => g.paketler).filter((p) => p.durum === 'kaldirildi').map((p) => p.ad), false);
+
+$('btnKameraAyar').onclick = async () => {
+  const ok = await onayla('Kamera ayarları uygulansın mı?',
+    'Uçak modu açılır; Wi-Fi, Bluetooth, mobil veri ve konum kapanır; karanlık mod açılır, animasyonlar hızlanır, titreşim kapanır, otomatik saat kapanır ve kameranın konum izni alınır.\n\nWi-Fi ile bağlıysan bağlantı kopar.', 'Uygula');
+  if (!ok) return;
+  bakimIs(async () => {
+    try { await invoke('ayarlari_uygula', { temiz: true }); bmsg('aMsg', 'Kamera ayarları uygulandı. Saati telefonda bir kez kontrol et (otomatik saat kapalı).'); }
+    catch (e) { bmsg('aMsg', String(e), true); }
+    await bakimYenile(); durumYenile();
+  });
+};
+$('btnVarsayilan').onclick = async () => {
+  const ok = await onayla('Ayarlar varsayılana dönsün mü?',
+    'Uçak modu kapanır; Wi-Fi ve Bluetooth açılır, animasyonlar ve titreşim eski haline döner.\n\nTelefon kayıtlı bir Wi-Fi ağına ya da SIM ile mobil veriye bağlanabilir, yani internete çıkabilir.', 'Varsayılana dön');
+  if (!ok) return;
+  bakimIs(async () => {
+    try { await invoke('ayarlari_uygula', { temiz: false }); bmsg('aMsg', 'Ayarlar varsayılana döndü.'); }
+    catch (e) { bmsg('aMsg', String(e), true); }
+    await bakimYenile(); durumYenile();
+  });
+};
+$('btnAnaEkran').onclick = async () => {
+  const ok = await onayla('Ana ekran sıfırlansın mı?',
+    'Boş kalan uygulama simgeleri (TikTok, Lazada…) temizlenir. Ana ekrandaki simge düzeni ve klasörler de varsayılana döner.', 'Sıfırla');
+  if (!ok) return;
+  bakimIs(async () => {
+    try { await invoke('ana_ekrani_sifirla'); bmsg('aMsg', 'Ana ekran sıfırlandı.'); }
+    catch (e) { bmsg('aMsg', String(e), true); }
+  });
+};
+$('btnYenidenBaslat').onclick = async () => {
+  const ok = await onayla('Telefon yeniden başlatılsın mı?',
+    'Canlı görüntü durur. Telefon açılınca Capone onu kendiliğinden yeniden bulur (Wi-Fi bağlantısı için bir kez USB gerekir).', 'Yeniden başlat');
+  if (!ok) return;
+  bakimIs(async () => {
+    try { await invoke('yeniden_baslat'); bmsg('aMsg', 'Telefon yeniden başlatılıyor…'); }
+    catch (e) { bmsg('aMsg', String(e), true); }
+  });
+};
+
+// pil
+async function pilRaporu() {
+  bmsg('pMsg', 'Rapor okunuyor…');
+  try {
+    const r = await invoke('pil_raporu');
+    const s = r.saglik;
+    $('pSaglik').textContent = s.asoc != null ? s.asoc + '%' : s.seviye != null ? s.seviye + '%' : '–';
+    $('pSaglikAlt').textContent = s.asoc != null ? 'pil sağlığı (Samsung tahmini)' : 'şarj seviyesi';
+    $('pDurum').textContent = s.durum || '–';
+    $('pVoltaj').textContent = s.voltaj != null ? (s.voltaj / 1000).toFixed(2) + ' V' : '–';
+    $('pKapasite').textContent = r.kapasite ? r.kapasite + ' mAh' : '–';
+    $('pOgrenilen').textContent = s.ogrenilen_max ? (s.ogrenilen_min && s.ogrenilen_min !== s.ogrenilen_max ? `${s.ogrenilen_min}–${s.ogrenilen_max}` : s.ogrenilen_max) + ' mAh' : '–';
+    $('pSure').textContent = r.pilde || '–';
+    $('pEkranKapali').textContent = r.ekran_kapali || '–';
+    $('pHarcanan').textContent = r.bosalma != null
+      ? `${r.bosalma} mAh` + (r.ekran_kapali_bosalma != null ? ` (ekran kapalı ${r.ekran_kapali_bosalma}, açık ${r.ekran_acik_bosalma ?? '?'})` : '')
+      : '–';
+    const t = $('tuketim'); t.textContent = '';
+    const liste = r.uygulamalar.filter((k) => k.mah >= 0.1).slice(0, 8);
+    const max = Math.max(...liste.map((k) => k.mah), 1);
+    if (!liste.length) { const p = document.createElement('div'); p.className = 'bos-not'; p.textContent = 'Henüz veri yok. Telefon hep şarjdaysa istatistik birikmez.'; t.append(p); }
+    for (const k of liste) {
+      const d = document.createElement('div'); d.className = 'tk';
+      const a = document.createElement('span'); a.textContent = k.ad; a.title = k.ad;
+      const b = document.createElement('b'); b.textContent = (k.mah >= 10 ? Math.round(k.mah) : k.mah.toFixed(1)) + ' mAh';
+      const i = document.createElement('i'); i.style.width = Math.max(2, 100 * k.mah / max) + '%';
+      d.append(a, b, i); t.append(d);
+    }
+    bmsg('pMsg', '');
+  } catch (e) { bmsg('pMsg', String(e), true); }
+}
+$('btnPilRapor').onclick = () => bakimIs(pilRaporu);
+$('btnPilTest').onclick = async () => {
+  const ok = await onayla('Pil testi başlasın mı?',
+    'Pil istatistikleri sıfırlanır, şimdiye kadarki tüketim kaydı silinir.\n\nSonra kabloyu çıkar, telefonu kilitle ve bir gece kendi haline bırak. Ertesi gün bağlayıp "Raporu yenile"ye bas.', 'Sıfırla ve başlat');
+  if (!ok) return;
+  bakimIs(async () => {
+    try { await invoke('pil_sifirla'); await pilRaporu(); bmsg('pMsg', 'Pil istatistikleri sıfırlandı. Şimdi kabloyu çıkarabilirsin.'); }
+    catch (e) { bmsg('pMsg', String(e), true); }
+  });
+};
+
+function bakimAc() {
+  if (!hazirMi() || bakimYuklendi || bakimMesgul) return;
+  bakimIs(async () => { await bakimYenile(); await pilRaporu(); });
+}
 
 // ------------------------------------------------------------- başlangıç
 (async () => {

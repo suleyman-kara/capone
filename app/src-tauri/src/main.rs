@@ -3,6 +3,7 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 mod adb;
+mod bakim;
 mod device;
 mod kayitlar;
 mod scrcpy;
@@ -211,6 +212,58 @@ async fn wifi_ayarlari(u: State<'_, Uygulama>) -> Result<(), String> {
     u.adb()?.shell(&c.seri, "input keyevent KEYCODE_WAKEUP; am start -a android.settings.WIFI_SETTINGS").await.map(|_| ())
 }
 
+// ------------------------------------------------------------------ bakım
+
+#[tauri::command]
+async fn bakim_durumu(u: State<'_, Uygulama>) -> Result<bakim::Durum, String> {
+    let c = u.secili()?;
+    bakim::durum(u.adb()?, &c.seri).await
+}
+
+#[tauri::command]
+async fn paket_islem(app: AppHandle, u: State<'_, Uygulama>, paketler: Vec<String>, kaldir: bool) -> Result<bakim::IslemSonucu, String> {
+    let c = u.secili()?;
+    bakim::paket_islem(&app, u.adb()?, &c.seri, &paketler, kaldir).await
+}
+
+#[tauri::command]
+async fn ayarlari_uygula(u: State<'_, Uygulama>, temiz: bool) -> Result<(), String> {
+    let c = u.secili()?;
+    if temiz && c.wifi {
+        return Err("Kamera ayarları Wi-Fi'yi kapatır. Önce telefonu USB ile bağla.".into());
+    }
+    bakim::ayarlari_uygula(u.adb()?, &c.seri, temiz).await
+}
+
+#[tauri::command]
+async fn ana_ekrani_sifirla(u: State<'_, Uygulama>) -> Result<(), String> {
+    let c = u.secili()?;
+    bakim::ana_ekrani_sifirla(u.adb()?, &c.seri).await
+}
+
+#[tauri::command]
+async fn pil_raporu(u: State<'_, Uygulama>) -> Result<bakim::PilRaporu, String> {
+    let c = u.secili()?;
+    bakim::pil_raporu(u.adb()?, &c.seri).await
+}
+
+#[tauri::command]
+async fn pil_sifirla(u: State<'_, Uygulama>) -> Result<(), String> {
+    let c = u.secili()?;
+    bakim::pil_sifirla(u.adb()?, &c.seri).await
+}
+
+#[tauri::command]
+async fn yeniden_baslat(u: State<'_, Uygulama>) -> Result<(), String> {
+    if u.aktarim.suruyor() {
+        return Err("Aktarım sürerken yeniden başlatılamaz".into());
+    }
+    let adb = u.adb()?;
+    let c = u.secili()?;
+    u.yayin.durdur(adb).await;
+    adb.calistir(Some(&c.seri), &["reboot"], Duration::from_secs(20)).await.map(|_| ())
+}
+
 fn main() {
     tauri::Builder::default()
         .setup(|app| {
@@ -250,7 +303,14 @@ fn main() {
             wifi_hazirla,
             wifi_baglan,
             wifi_kapat,
-            wifi_ayarlari
+            wifi_ayarlari,
+            bakim_durumu,
+            paket_islem,
+            ayarlari_uygula,
+            ana_ekrani_sifirla,
+            pil_raporu,
+            pil_sifirla,
+            yeniden_baslat
         ])
         .build(tauri::generate_context!())
         .expect("uygulama başlatılamadı")

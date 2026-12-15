@@ -134,7 +134,8 @@
     </section>
     <section class="page" id="p-bakim">
       <div class="empty" id="bakimBos"><h2>Telefon bağlı değil</h2><p>Durum bilgileri telefon bağlanınca görünür.</p></div>
-      <div class="cards" id="kartlar" hidden>
+      <div class="bakim" id="kartlar" hidden>
+      <div class="cards">
         <div class="card">
           <h3>Batarya</h3>
           <div class="big" id="kBatarya">–</div>
@@ -164,11 +165,63 @@
             <dt>IP adresi</dt><dd id="kIp">–</dd>
           </dl>
         </div>
-        <div class="card soon">
-          <h3>Bakım işlemleri</h3>
-          <p>Aşama 4'te: temizlik, geri yükleme, pil testi ve raporu.</p>
+      </div>
+      <div class="card bolum">
+        <div class="bas">
+          <h3>Temizlik</h3><span class="alt-metin" id="tOzet"></span><span class="bosluk"></span>
+          <button class="btn" id="btnBYenile">Yenile</button>
+          <button class="btn" id="btnHepsiGeri">Hepsini geri yükle</button>
+          <button class="btn danger" id="btnHepsiKaldir">Hepsini kaldır</button>
+        </div>
+        <p class="hint">Paketler yalnızca bu kullanıcı için kaldırılır, telefondan silinmez; istediğin an geri yüklenebilir. Fabrika ayarlarına sıfırlama hepsini geri getirir.</p>
+        <div class="ilerleme" id="bIlerleme" hidden>
+          <div class="ust"><b id="bPaket"></b><span id="bSayi"></span></div>
+          <div class="cubuk"><i id="bBar"></i></div>
+        </div>
+        <p class="msg" id="bMsg"></p>
+        <div id="gruplar"></div>
+      </div>
+      <div class="ikili">
+        <div class="card">
+          <div class="bas"><h3>Pil ayarları</h3><span class="alt-metin" id="aOzet"></span></div>
+          <table class="tablo ayar"><thead><tr><th>Ayar</th><th>Şu an</th><th>Kamera</th><th>Varsayılan</th></tr></thead><tbody id="ayarGovde"></tbody></table>
+          <div class="arac ust-bosluk">
+            <button class="btn primary" id="btnKameraAyar">Kamera ayarlarını uygula</button>
+            <button class="btn" id="btnVarsayilan">Varsayılana dön</button>
+          </div>
+          <div class="arac ust-bosluk">
+            <button class="btn" id="btnAnaEkran">Ana ekranı sıfırla</button>
+            <button class="btn" id="btnYenidenBaslat">Telefonu yeniden başlat</button>
+          </div>
+          <p class="msg" id="aMsg"></p>
+        </div>
+        <div class="card">
+          <div class="bas"><h3>Pil</h3><span class="bosluk"></span><button class="btn" id="btnPilRapor">Raporu yenile</button></div>
+          <div class="pil-ust">
+            <div><div class="big" id="pSaglik">–</div><span class="alt-metin" id="pSaglikAlt">pil sağlığı</span></div>
+            <dl>
+              <dt>Durum</dt><dd id="pDurum">–</dd>
+              <dt>Voltaj</dt><dd id="pVoltaj">–</dd>
+              <dt>Tasarım kapasitesi</dt><dd id="pKapasite">–</dd>
+              <dt>Öğrenilen kapasite</dt><dd id="pOgrenilen">–</dd>
+            </dl>
+          </div>
+          <h4>Son sıfırlamadan beri</h4>
+          <dl>
+            <dt>Pilde geçen süre</dt><dd id="pSure">–</dd>
+            <dt>Ekran kapalı</dt><dd id="pEkranKapali">–</dd>
+            <dt>Harcanan</dt><dd id="pHarcanan">–</dd>
+          </dl>
+          <h4>En çok harcayanlar</h4>
+          <div id="tuketim" class="tuketim"></div>
+          <div class="arac ust-bosluk">
+            <button class="btn" id="btnPilTest">Pil testini başlat</button>
+          </div>
+          <p class="hint">Pil testi istatistikleri sıfırlar. Sonra kabloyu çıkar, telefonu bir gece kendi haline bırak, tekrar bağlayıp raporu yenile.</p>
+          <p class="msg" id="pMsg"></p>
         </div>
       </div>
+    </div>
     </section>
     <section class="page" id="p-konsol"><div class="empty"><h2>Konsol</h2><p>Aşama 5'te: adb shell komut satırı ve uygulama günlüğü.</p></div></section>
   </div>
