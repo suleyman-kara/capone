@@ -8,7 +8,10 @@ use std::path::PathBuf;
 const DOSYALAR: [(&str, &[u8]); 4] = [
     ("adb.exe", include_bytes!(env!("CAPONE_ADB"))),
     ("AdbWinApi.dll", include_bytes!(env!("CAPONE_ADBWINAPI"))),
-    ("AdbWinUsbApi.dll", include_bytes!(env!("CAPONE_ADBWINUSBAPI"))),
+    (
+        "AdbWinUsbApi.dll",
+        include_bytes!(env!("CAPONE_ADBWINUSBAPI")),
+    ),
     ("scrcpy-server", include_bytes!(env!("CAPONE_SCRCPY"))),
 ];
 
@@ -27,7 +30,10 @@ pub fn klasor() -> Option<PathBuf> {
             std::fs::create_dir_all(&k).ok()?;
             for (ad, veri) in DOSYALAR {
                 let hedef = k.join(ad);
-                if std::fs::metadata(&hedef).map(|m| m.len() == veri.len() as u64).unwrap_or(false) {
+                if std::fs::metadata(&hedef)
+                    .map(|m| m.len() == veri.len() as u64)
+                    .unwrap_or(false)
+                {
                     continue;
                 }
                 // önce geçici dosyaya yaz, sonra yerine koy: yarım dosya kalmasın

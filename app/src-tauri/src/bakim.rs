@@ -39,7 +39,9 @@ pub fn liste() -> Liste {
 }
 
 fn listede_mi(l: &Liste, paket: &str) -> bool {
-    l.gruplar.iter().any(|g| g.paketler.iter().any(|p| p == paket))
+    l.gruplar
+        .iter()
+        .any(|g| g.paketler.iter().any(|p| p == paket))
 }
 
 // ------------------------------------------------------------------ durum
@@ -91,7 +93,12 @@ fn paket_adlari(metin: &str) -> HashSet<String> {
         .collect()
 }
 
-fn paket_durumu(tum: &HashSet<String>, yuklu: &HashSet<String>, kapali: &HashSet<String>, p: &str) -> &'static str {
+fn paket_durumu(
+    tum: &HashSet<String>,
+    yuklu: &HashSet<String>,
+    kapali: &HashSet<String>,
+    p: &str,
+) -> &'static str {
     if yuklu.contains(p) && kapali.contains(p) {
         "devre_disi"
     } else if yuklu.contains(p) {
@@ -116,7 +123,11 @@ pub async fn durum(adb: &Adb, seri: &str) -> Result<Durum, String> {
     // tüm ayarları ve özel durumları tek çağrıda oku: her satır "anahtar=değer"
     let mut komut = String::new();
     for a in &l.ayarlar {
-        komut += &format!("echo {t}.{k}=$(settings get {t} {k}); ", t = a.tablo, k = a.anahtar);
+        komut += &format!(
+            "echo {t}.{k}=$(settings get {t} {k}); ",
+            t = a.tablo,
+            k = a.anahtar
+        );
     }
     komut += "echo ucak=$(settings get global airplane_mode_on); ";
     komut += "echo wifi=$(settings get global wifi_on); ";
@@ -138,13 +149,23 @@ pub async fn durum(adb: &Adb, seri: &str) -> Result<Durum, String> {
             .iter()
             .map(|g| GrupDurumu {
                 ad: g.ad.clone(),
-                paketler: g.paketler.iter().map(|p| PaketDurumu { ad: p.clone(), durum: paket_durumu(&tum, &yuklu, &kapali, p) }).collect(),
+                paketler: g
+                    .paketler
+                    .iter()
+                    .map(|p| PaketDurumu {
+                        ad: p.clone(),
+                        durum: paket_durumu(&tum, &yuklu, &kapali, p),
+                    })
+                    .collect(),
             })
             .collect(),
         ayarlar: l
             .ayarlar
             .iter()
-            .map(|a| AyarDurumu { deger: degerler.get(&format!("{}.{}", a.tablo, a.anahtar)).cloned(), ayar: a.clone() })
+            .map(|a| AyarDurumu {
+                deger: degerler.get(&format!("{}.{}", a.tablo, a.anahtar)).cloned(),
+                ayar: a.clone(),
+            })
             .collect(),
         ozel: Ozel {
             ucak: evet(degerler.get("ucak"), "1"),
@@ -214,7 +235,13 @@ fn ciktiyi_bol(metin: &str) -> Vec<(String, String)> {
 /// Paketleri kaldırır (pm uninstall --user 0) ya da geri yükler (install-existing).
 /// Yalnızca paketler.json'daki paketlere izin verilir. 8'li gruplar halinde çalışır
 /// ve her gruptan sonra "bakim" ilerleme olayı yollar.
-pub async fn paket_islem(app: &AppHandle, adb: &Adb, seri: &str, paketler: &[String], kaldir: bool) -> Result<IslemSonucu, String> {
+pub async fn paket_islem(
+    app: &AppHandle,
+    adb: &Adb,
+    seri: &str,
+    paketler: &[String],
+    kaldir: bool,
+) -> Result<IslemSonucu, String> {
     let l = liste();
     if let Some(p) = paketler.iter().find(|p| !listede_mi(&l, p)) {
         return Err(format!("{p} temizlik listesinde değil"));
@@ -222,7 +249,14 @@ pub async fn paket_islem(app: &AppHandle, adb: &Adb, seri: &str, paketler: &[Str
     let n = paketler.len();
     let mut sonuc = IslemSonucu::default();
     for (gi, grup) in paketler.chunks(8).enumerate() {
-        let _ = app.emit("bakim", Ilerleme { i: gi * 8, n, paket: grup[0].clone() });
+        let _ = app.emit(
+            "bakim",
+            Ilerleme {
+                i: gi * 8,
+                n,
+                paket: grup[0].clone(),
+            },
+        );
         // sondaki "true": son paketin hata kodu tüm çağrıyı hatalı göstermesin
         let mut betik: String = grup
             .iter()
@@ -235,12 +269,17 @@ pub async fn paket_islem(app: &AppHandle, adb: &Adb, seri: &str, paketler: &[Str
             })
             .collect();
         betik += "true";
-        let cikti = adb.calistir(Some(seri), &["shell", &betik], Duration::from_secs(120)).await?;
+        let cikti = adb
+            .calistir(Some(seri), &["shell", &betik], Duration::from_secs(120))
+            .await?;
         let bolum = ciktiyi_bol(&cikti);
         for p in grup {
             match bolum.iter().find(|(ad, _)| ad == p) {
                 Some((_, c)) if sonuc_oku(kaldir, c) == Sonuc::Tamam => sonuc.basarili += 1,
-                Some((_, c)) => sonuc.hatalar.push(format!("{p}: {}", if c.is_empty() { "yanıt yok" } else { c })),
+                Some((_, c)) => sonuc.hatalar.push(format!(
+                    "{p}: {}",
+                    if c.is_empty() { "yanıt yok" } else { c }
+                )),
                 None => sonuc.hatalar.push(format!("{p}: yanıt yok")),
             }
         }
@@ -250,22 +289,48 @@ pub async fn paket_islem(app: &AppHandle, adb: &Adb, seri: &str, paketler: &[Str
         // Bekleyip tekrar bak; hâlâ yüklü olanları devre dışı bırak.
         tokio::time::sleep(Duration::from_secs(2)).await;
         let yuklu = paket_adlari(&adb.shell(seri, "pm list packages").await?);
-        let kalan: Vec<&String> = paketler.iter().filter(|p| yuklu.contains(*p) && !sonuc.hatalar.iter().any(|h| h.starts_with(&format!("{p}:")))).collect();
+        let kalan: Vec<&String> = paketler
+            .iter()
+            .filter(|p| {
+                yuklu.contains(*p)
+                    && !sonuc
+                        .hatalar
+                        .iter()
+                        .any(|h| h.starts_with(&format!("{p}:")))
+            })
+            .collect();
         if !kalan.is_empty() {
-            let betik: String = kalan.iter().map(|p| format!("echo @@{p}; pm disable-user --user 0 {p} 2>&1; ")).collect::<String>() + "true";
-            let cikti = adb.calistir(Some(seri), &["shell", &betik], Duration::from_secs(60)).await?;
+            let betik: String = kalan
+                .iter()
+                .map(|p| format!("echo @@{p}; pm disable-user --user 0 {p} 2>&1; "))
+                .collect::<String>()
+                + "true";
+            let cikti = adb
+                .calistir(Some(seri), &["shell", &betik], Duration::from_secs(60))
+                .await?;
             let bolum = ciktiyi_bol(&cikti);
             for p in kalan {
                 sonuc.basarili -= 1;
                 match bolum.iter().find(|(ad, _)| ad == p) {
-                    Some((_, c)) if c.contains("new state: disabled") => sonuc.devre_disi.push(p.clone()),
-                    Some((_, c)) => sonuc.hatalar.push(format!("{p}: kaldırılamadı, devre dışı da bırakılamadı ({c})")),
+                    Some((_, c)) if c.contains("new state: disabled") => {
+                        sonuc.devre_disi.push(p.clone())
+                    }
+                    Some((_, c)) => sonuc.hatalar.push(format!(
+                        "{p}: kaldırılamadı, devre dışı da bırakılamadı ({c})"
+                    )),
                     None => sonuc.hatalar.push(format!("{p}: kaldırılamadı")),
                 }
             }
         }
     }
-    let _ = app.emit("bakim", Ilerleme { i: n, n, paket: String::new() });
+    let _ = app.emit(
+        "bakim",
+        Ilerleme {
+            i: n,
+            n,
+            paket: String::new(),
+        },
+    );
     Ok(sonuc)
 }
 
@@ -278,7 +343,12 @@ pub async fn ayarlari_uygula(adb: &Adb, seri: &str, temiz: bool) -> Result<(), S
     let l = liste();
     let mut k = String::new();
     for a in &l.ayarlar {
-        k += &format!("settings put {} {} {}; ", a.tablo, a.anahtar, if temiz { &a.temiz } else { &a.varsayilan });
+        k += &format!(
+            "settings put {} {} {}; ",
+            a.tablo,
+            a.anahtar,
+            if temiz { &a.temiz } else { &a.varsayilan }
+        );
     }
     if temiz {
         k += "svc data disable; svc bluetooth disable; svc wifi disable; cmd connectivity airplane-mode enable; cmd uimode night yes; ";
@@ -287,7 +357,9 @@ pub async fn ayarlari_uygula(adb: &Adb, seri: &str, temiz: bool) -> Result<(), S
         k += "cmd connectivity airplane-mode disable; svc wifi enable; svc bluetooth enable; cmd uimode night no; ";
     }
     k += "true";
-    adb.calistir(Some(seri), &["shell", &k], Duration::from_secs(60)).await.map(|_| ())
+    adb.calistir(Some(seri), &["shell", &k], Duration::from_secs(60))
+        .await
+        .map(|_| ())
 }
 
 /// Samsung başlatıcısının verisini siler: boş kalan TikTok/Lazada simgeleri gider,
@@ -359,7 +431,11 @@ fn sure(v: &str) -> String {
 }
 
 fn ilk_sayi<T: std::str::FromStr>(v: &str) -> Option<T> {
-    v.trim().split(|c: char| !(c.is_ascii_digit() || c == '.' || c == '-')).next()?.parse().ok()
+    v.trim()
+        .split(|c: char| !(c.is_ascii_digit() || c == '.' || c == '-'))
+        .next()?
+        .parse()
+        .ok()
 }
 
 /// Sistem UID'lerinin okunur adları.
@@ -385,11 +461,23 @@ fn sistem_uid(uid: &str) -> Option<&'static str> {
 pub fn uid_adlari(metin: &str) -> HashMap<String, String> {
     let mut m: HashMap<String, String> = HashMap::new();
     for l in metin.lines() {
-        let Some(geri) = l.trim().strip_prefix("package:") else { continue };
-        let Some((paket, uid)) = geri.split_once(" uid:") else { continue };
-        let Ok(uid) = uid.trim().split(',').next().unwrap_or("").parse::<u32>() else { continue };
-        let anahtar = if uid >= 10000 { format!("u0a{}", uid - 10000) } else { uid.to_string() };
-        m.entry(anahtar).and_modify(|v| v.push_str(&format!(", {paket}"))).or_insert_with(|| paket.to_string());
+        let Some(geri) = l.trim().strip_prefix("package:") else {
+            continue;
+        };
+        let Some((paket, uid)) = geri.split_once(" uid:") else {
+            continue;
+        };
+        let Ok(uid) = uid.trim().split(',').next().unwrap_or("").parse::<u32>() else {
+            continue;
+        };
+        let anahtar = if uid >= 10000 {
+            format!("u0a{}", uid - 10000)
+        } else {
+            uid.to_string()
+        };
+        m.entry(anahtar)
+            .and_modify(|v| v.push_str(&format!(", {paket}")))
+            .or_insert_with(|| paket.to_string());
     }
     m
 }
@@ -414,7 +502,10 @@ pub fn pil_ayristir(batterystats: &str, uidler: &HashMap<String, String>) -> Pil
                 r.saglik.ogrenilen_min = r.saglik.ogrenilen_min.or(ilk_sayi(v));
             } else if let Some(v) = t.strip_prefix("Max learned battery capacity:") {
                 r.saglik.ogrenilen_max = r.saglik.ogrenilen_max.or(ilk_sayi(v));
-            } else if t.starts_with("Estimated power use") && r.genel.is_empty() && r.uygulamalar.is_empty() {
+            } else if t.starts_with("Estimated power use")
+                && r.genel.is_empty()
+                && r.uygulamalar.is_empty()
+            {
                 blok = true;
             }
             continue;
@@ -425,9 +516,16 @@ pub fn pil_ayristir(batterystats: &str, uidler: &HashMap<String, String>) -> Pil
         if let Some(v) = t.strip_prefix("Capacity:") {
             r.kapasite = ilk_sayi(v);
         } else if let Some(v) = t.strip_prefix("UID ") {
-            let Some((uid, geri)) = v.split_once(':') else { continue };
-            let Some(mah) = ilk_sayi::<f64>(geri) else { continue };
-            let ad = sistem_uid(uid).map(str::to_string).or_else(|| uidler.get(uid).cloned()).unwrap_or_else(|| format!("UID {uid}"));
+            let Some((uid, geri)) = v.split_once(':') else {
+                continue;
+            };
+            let Some(mah) = ilk_sayi::<f64>(geri) else {
+                continue;
+            };
+            let ad = sistem_uid(uid)
+                .map(str::to_string)
+                .or_else(|| uidler.get(uid).cloned())
+                .unwrap_or_else(|| format!("UID {uid}"));
             r.uygulamalar.push(Kalem { ad, mah });
         } else if t != "Global" {
             // "screen: 159 apps: 159 duration: …"
@@ -435,7 +533,10 @@ pub fn pil_ayristir(batterystats: &str, uidler: &HashMap<String, String>) -> Pil
                 if !ad.contains(' ') {
                     if let Some(mah) = ilk_sayi::<f64>(geri) {
                         if mah > 0.0 {
-                            r.genel.push(Kalem { ad: ad.to_string(), mah });
+                            r.genel.push(Kalem {
+                                ad: ad.to_string(),
+                                mah,
+                            });
                         }
                     }
                 }
@@ -450,7 +551,9 @@ pub fn pil_ayristir(batterystats: &str, uidler: &HashMap<String, String>) -> Pil
 
 fn saglik_ayristir(dumpsys_battery: &str, s: &mut Saglik) {
     for satir in dumpsys_battery.lines() {
-        let Some((k, v)) = satir.trim().split_once(':') else { continue };
+        let Some((k, v)) = satir.trim().split_once(':') else {
+            continue;
+        };
         match k.trim() {
             "level" => s.seviye = s.seviye.or(ilk_sayi(v)),
             "voltage" => s.voltaj = s.voltaj.or(ilk_sayi(v)),
@@ -477,7 +580,13 @@ fn saglik_ayristir(dumpsys_battery: &str, s: &mut Saglik) {
 }
 
 pub async fn pil_raporu(adb: &Adb, seri: &str) -> Result<PilRaporu, String> {
-    let bs = adb.calistir(Some(seri), &["shell", "dumpsys batterystats"], Duration::from_secs(60)).await?;
+    let bs = adb
+        .calistir(
+            Some(seri),
+            &["shell", "dumpsys batterystats"],
+            Duration::from_secs(60),
+        )
+        .await?;
     let uidler = uid_adlari(&adb.shell(seri, "pm list packages -U").await?);
     let mut r = pil_ayristir(&bs, &uidler);
     saglik_ayristir(&adb.shell(seri, "dumpsys battery").await?, &mut r.saglik);
@@ -485,7 +594,9 @@ pub async fn pil_raporu(adb: &Adb, seri: &str) -> Result<PilRaporu, String> {
 }
 
 pub async fn pil_sifirla(adb: &Adb, seri: &str) -> Result<(), String> {
-    adb.shell(seri, "dumpsys batterystats --reset").await.map(|_| ())
+    adb.shell(seri, "dumpsys batterystats --reset")
+        .await
+        .map(|_| ())
 }
 
 #[cfg(test)]
@@ -503,12 +614,20 @@ mod testler {
         // paket adları kabuk komutuna girdiği için yalnızca güvenli karakterler
         for g in &l.gruplar {
             for p in &g.paketler {
-                assert!(p.chars().all(|c| c.is_ascii_alphanumeric() || c == '.' || c == '_'), "{p}");
+                assert!(
+                    p.chars()
+                        .all(|c| c.is_ascii_alphanumeric() || c == '.' || c == '_'),
+                    "{p}"
+                );
             }
         }
         for a in &l.ayarlar {
             for s in [&a.tablo, &a.anahtar, &a.temiz, &a.varsayilan] {
-                assert!(s.chars().all(|c| c.is_ascii_alphanumeric() || c == '.' || c == '_'), "{s}");
+                assert!(
+                    s.chars()
+                        .all(|c| c.is_ascii_alphanumeric() || c == '.' || c == '_'),
+                    "{s}"
+                );
             }
         }
     }
@@ -532,23 +651,42 @@ mod testler {
         assert_eq!(sonuc_oku(true, &b[0].1), Sonuc::Tamam);
         assert_eq!(sonuc_oku(true, &b[1].1), Sonuc::Tamam);
         assert_eq!(sonuc_oku(true, &b[2].1), Sonuc::Hata);
-        assert_eq!(sonuc_oku(false, "Package com.android.egg installed for user: 0"), Sonuc::Tamam);
+        assert_eq!(
+            sonuc_oku(false, "Package com.android.egg installed for user: 0"),
+            Sonuc::Tamam
+        );
         assert_eq!(sonuc_oku(false, "Package com.x doesn't exist"), Sonuc::Hata);
     }
 
     #[test]
     fn pil_ayristirma() {
         let bs = "Statistics since last charge:\n  Min learned battery capacity: 4780 mAh\n  Max learned battery capacity: 4900 mAh\n  Time on battery: 2h 39m 7s 426ms (66.1%) realtime, 1h 28m 53s 322ms (55.9%) uptime\n  Time on battery screen off: 1h 15m 19s 862ms (47.3%) realtime, 5m (3.2%) uptime\n  Discharge: 1220 mAh\n  Screen off discharge: 265 mAh\n  Screen on discharge: 955 mAh\n  Estimated power use (mAh):\n    Capacity: 5000, Typical: 5000, Computed drain: 1220, actual drain: 1100-1250\n    Global\n      screen: 159 apps: 159 duration: 1h 23m 47s 564ms \n      cpu: 188 apps: 188\n      ambient_display: -0.00029778 apps: 0 duration: -67ms \n      camera: 310 apps: 310 duration: 1h 20m 6s 57ms \n    UID u0a93: 492 ( screen=156 cpu=10.2 camera=308 ) \n    UID 1047: 74.6 ( cpu=74.6 ) \n    UID u0a40218: 1.44 ( cpu=1.44 ) \n\n  Daily stats:\n    UID 1: 99 ( cpu=99 )\n";
-        let u = uid_adlari("package:com.sec.android.app.camera uid:10093\npackage:com.x uid:1000\n");
+        let u =
+            uid_adlari("package:com.sec.android.app.camera uid:10093\npackage:com.x uid:1000\n");
         let r = pil_ayristir(bs, &u);
         assert_eq!(r.pilde.as_deref(), Some("2 sa 39 dk 7 sn"));
         assert_eq!(r.ekran_kapali.as_deref(), Some("1 sa 15 dk 19 sn"));
-        assert_eq!((r.bosalma, r.ekran_kapali_bosalma, r.ekran_acik_bosalma), (Some(1220), Some(265), Some(955)));
+        assert_eq!(
+            (r.bosalma, r.ekran_kapali_bosalma, r.ekran_acik_bosalma),
+            (Some(1220), Some(265), Some(955))
+        );
         assert_eq!(r.kapasite, Some(5000));
-        assert_eq!((r.saglik.ogrenilen_min, r.saglik.ogrenilen_max), (Some(4780), Some(4900)));
-        assert_eq!(r.genel.iter().map(|k| k.ad.as_str()).collect::<Vec<_>>(), ["camera", "cpu", "screen"]);
+        assert_eq!(
+            (r.saglik.ogrenilen_min, r.saglik.ogrenilen_max),
+            (Some(4780), Some(4900))
+        );
+        assert_eq!(
+            r.genel.iter().map(|k| k.ad.as_str()).collect::<Vec<_>>(),
+            ["camera", "cpu", "screen"]
+        );
         assert_eq!(r.uygulamalar.len(), 3);
-        assert_eq!(r.uygulamalar[0], Kalem { ad: "com.sec.android.app.camera".into(), mah: 492.0 });
+        assert_eq!(
+            r.uygulamalar[0],
+            Kalem {
+                ad: "com.sec.android.app.camera".into(),
+                mah: 492.0
+            }
+        );
         assert_eq!(r.uygulamalar[1].ad, "Kamera sunucusu");
         assert_eq!(r.uygulamalar[2].ad, "UID u0a40218");
     }
@@ -557,7 +695,10 @@ mod testler {
     fn saglik() {
         let mut s = Saglik::default();
         saglik_ayristir("Current Battery Service state:\n  level: 84\n  health: 2\n  voltage: 4123\n  temperature: 312\n  mSavedBatteryAsoc: 97\n", &mut s);
-        assert_eq!((s.seviye, s.voltaj, s.asoc), (Some(84), Some(4123), Some(97)));
+        assert_eq!(
+            (s.seviye, s.voltaj, s.asoc),
+            (Some(84), Some(4123), Some(97))
+        );
         assert_eq!(s.sicaklik, Some(31.2));
         assert_eq!(s.durum.as_deref(), Some("İyi"));
         assert_eq!(sure("0ms (0.0%)"), "0 sn");

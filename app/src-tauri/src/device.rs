@@ -67,9 +67,17 @@ fn olay_zamani(satir: &str, simdi: NaiveDateTime) -> Option<NaiveDateTime> {
     let tarih = p.next()?;
     let saat = p.next()?;
     let saat = saat.rsplit_once(':').map(|(a, _)| a).unwrap_or(saat);
-    let z = NaiveDateTime::parse_from_str(&format!("{}-{tarih} {saat}", simdi.year()), "%Y-%m-%d %H:%M:%S").ok()?;
+    let z = NaiveDateTime::parse_from_str(
+        &format!("{}-{tarih} {saat}", simdi.year()),
+        "%Y-%m-%d %H:%M:%S",
+    )
+    .ok()?;
     // yılbaşını geçen olaylar geçen yıla aittir
-    Some(if z > simdi + chrono::Duration::days(1) { z.with_year(simdi.year() - 1)? } else { z })
+    Some(if z > simdi + chrono::Duration::days(1) {
+        z.with_year(simdi.year() - 1)?
+    } else {
+        z
+    })
 }
 
 pub fn kayit_ayristir(satirlar: &[&str], simdi: NaiveDateTime) -> Kayit {
@@ -77,7 +85,9 @@ pub fn kayit_ayristir(satirlar: &[&str], simdi: NaiveDateTime) -> Kayit {
     let mut oturum: Option<NaiveDateTime> = None;
     let mut son_bitis: Option<NaiveDateTime> = None;
     for s in satirlar {
-        let Some(z) = olay_zamani(s, simdi) else { continue };
+        let Some(z) = olay_zamani(s, simdi) else {
+            continue;
+        };
         // kamera yeni açıldığında ilk kayıt "rec start" yerine "rec update" ile görünür
         if s.contains(" rec start ") || (s.contains(" rec update ") && !k.suruyor) {
             let devam = k.suruyor || son_bitis.is_some_and(|b| (z - b).num_seconds() <= 10);
@@ -110,20 +120,36 @@ pub fn video_hizi(son: &str, fark: i64) -> Option<f64> {
     let ad = p.next()?.rsplit('/').next()?;
     let boyut: f64 = p.next()?.parse().ok()?;
     let bitis: i64 = p.next()?.trim().parse().ok()?;
-    let bas = NaiveDateTime::parse_from_str(ad.get(..15)?, "%Y%m%d_%H%M%S").ok()?.and_utc().timestamp() - fark;
+    let bas = NaiveDateTime::parse_from_str(ad.get(..15)?, "%Y%m%d_%H%M%S")
+        .ok()?
+        .and_utc()
+        .timestamp()
+        - fark;
     let sure = bitis - bas;
     // çok kısa videolar güvenilir değil
     (sure >= 30 && boyut > 0.0).then(|| boyut / sure as f64)
 }
 
 pub fn ayristir(seri: &str, wifi: bool, metin: &str) -> TelefonDurumu {
-    let mut d = TelefonDurumu { seri: seri.to_string(), baglanti: if wifi { "wifi" } else { "usb" }, ..Default::default() };
+    let mut d = TelefonDurumu {
+        seri: seri.to_string(),
+        baglanti: if wifi { "wifi" } else { "usb" },
+        ..Default::default()
+    };
     let (mut simdi, mut simdis, mut bosk) = (None, None, None);
     let mut sonlar = Vec::new();
     let mut olaylar = Vec::new();
-    let dolu = |v: &str| if v.trim().is_empty() || v.trim() == "null" { None } else { Some(v.trim().to_string()) };
+    let dolu = |v: &str| {
+        if v.trim().is_empty() || v.trim() == "null" {
+            None
+        } else {
+            Some(v.trim().to_string())
+        }
+    };
     for satir in metin.lines() {
-        let Some((k, v)) = satir.split_once('=') else { continue };
+        let Some((k, v)) = satir.split_once('=') else {
+            continue;
+        };
         match k.trim() {
             "model" => d.model = dolu(v),
             "android" => d.android = dolu(v),
@@ -149,7 +175,9 @@ pub fn ayristir(seri: &str, wifi: bool, metin: &str) -> TelefonDurumu {
         d.kayit = kayit_ayristir(&olaylar, simdi);
         // en yeni videolardan kısa olmayan ilki (test videoları tahmini bozmasın)
         if let Some(sn) = simdis {
-            d.video_hizi = sonlar.iter().find_map(|s| video_hizi(s, simdi.and_utc().timestamp() - sn));
+            d.video_hizi = sonlar
+                .iter()
+                .find_map(|s| video_hizi(s, simdi.and_utc().timestamp() - sn));
         }
     }
     if let (Some(h), Some(k)) = (d.video_hizi, bosk) {
@@ -187,25 +215,53 @@ mod testler {
 
     #[test]
     fn kayit_oturumu() {
-        let olay = |t: &str, n: &str| format!("12-15 {t}:117 rec {n} riid:1 uid:10093 session:1 src:CAMCORDER not silenced pack:x");
+        let olay = |t: &str, n: &str| {
+            format!("12-15 {t}:117 rec {n} riid:1 uid:10093 session:1 src:CAMCORDER not silenced pack:x")
+        };
         // bitmiş oturum
         let l = [olay("19:33:20", "start"), olay("19:56:29", "stop")];
         let l: Vec<&str> = l.iter().map(String::as_str).collect();
-        assert_eq!(kayit_ayristir(&l, z("2026-12-15 23:00:00")), Kayit::default());
+        assert_eq!(
+            kayit_ayristir(&l, z("2026-12-15 23:00:00")),
+            Kayit::default()
+        );
         // bölünmüş ve hâlâ süren oturum: ilk başlangıçtan say
-        let l = [olay("19:13:14", "start"), olay("19:26:00", "stop"), olay("19:33:20", "start"), olay("19:56:29", "stop"), olay("19:56:30", "start")];
+        let l = [
+            olay("19:13:14", "start"),
+            olay("19:26:00", "stop"),
+            olay("19:33:20", "start"),
+            olay("19:56:29", "stop"),
+            olay("19:56:30", "start"),
+        ];
         let l: Vec<&str> = l.iter().map(String::as_str).collect();
         let k = kayit_ayristir(&l, z("2026-12-15 20:00:00"));
-        assert_eq!(k, Kayit { suruyor: true, sure_sn: Some(26 * 60 + 40), parca: 2 });
+        assert_eq!(
+            k,
+            Kayit {
+                suruyor: true,
+                sure_sn: Some(26 * 60 + 40),
+                parca: 2
+            }
+        );
         // kamera açıldıktan sonraki ilk kayıt "update" ile başlar (gerçek telefon çıktısı)
         let l = ["12-15 23:04:49:610 rec update riid:887 uid:10093 session:1145 src:CAMCORDER not silenced pack:com.sec.android.app.camera"];
-        assert_eq!(kayit_ayristir(&l, z("2026-12-15 23:04:59")), Kayit { suruyor: true, sure_sn: Some(10), parca: 1 });
+        assert_eq!(
+            kayit_ayristir(&l, z("2026-12-15 23:04:59")),
+            Kayit {
+                suruyor: true,
+                sure_sn: Some(10),
+                parca: 1
+            }
+        );
         let l = [l[0], "12-15 23:05:01:604 rec stop riid:887 uid:10093 session:1145 src:CAMCORDER not silenced pack:com.sec.android.app.camera"];
         assert!(!kayit_ayristir(&l, z("2026-12-15 23:05:12")).suruyor);
         // yılbaşı
         let l = [olay("23:59:00", "start").replacen("12-15", "12-31", 1)];
         let l: Vec<&str> = l.iter().map(String::as_str).collect();
-        assert_eq!(kayit_ayristir(&l, z("2027-01-01 00:01:00")).sure_sn, Some(120));
+        assert_eq!(
+            kayit_ayristir(&l, z("2027-01-01 00:01:00")).sure_sn,
+            Some(120)
+        );
     }
 
     #[test]
@@ -214,6 +270,9 @@ mod testler {
         let bitis = z("2026-12-15 18:10:56").and_utc().timestamp();
         let h = video_hizi(&format!("20261215_203344.mp4|2232000000|{bitis}"), 3 * 3600).unwrap();
         assert!((h - 1_000_000.0).abs() < 1.0);
-        assert_eq!(video_hizi(&format!("20261215_211055.mp4|5000|{bitis}"), 3 * 3600), None);
+        assert_eq!(
+            video_hizi(&format!("20261215_211055.mp4|5000|{bitis}"), 3 * 3600),
+            None
+        );
     }
 }

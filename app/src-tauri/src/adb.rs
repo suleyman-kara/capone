@@ -39,7 +39,9 @@ impl Adb {
     pub fn bul(app: &AppHandle) -> Option<Self> {
         // tek exe: sürüm derlemesine gömülü kopya
         if let Some(k) = crate::gomulu::klasor() {
-            return Some(Self { yol: k.join("adb.exe") });
+            return Some(Self {
+                yol: k.join("adb.exe"),
+            });
         }
         if let Ok(dir) = app.path().resource_dir() {
             let p = dir.join("resources").join("platform-tools").join("adb.exe");
@@ -73,12 +75,20 @@ impl Adb {
     }
 
     /// adb'yi verilen argümanlarla çalıştırır, stdout'u döndürür (\r temizlenmiş).
-    pub async fn calistir(&self, seri: Option<&str>, args: &[&str], sure: Duration) -> Result<String, String> {
+    pub async fn calistir(
+        &self,
+        seri: Option<&str>,
+        args: &[&str],
+        sure: Duration,
+    ) -> Result<String, String> {
         let mut c = self.komut();
         if let Some(s) = seri {
             c.args(["-s", s]);
         }
-        c.args(args).stdout(Stdio::piped()).stderr(Stdio::piped()).kill_on_drop(true);
+        c.args(args)
+            .stdout(Stdio::piped())
+            .stderr(Stdio::piped())
+            .kill_on_drop(true);
         let cikti = tokio::time::timeout(sure, c.output())
             .await
             .map_err(|_| format!("adb {} zaman aşımına uğradı", args.first().unwrap_or(&"")))?
@@ -86,13 +96,22 @@ impl Adb {
         let out = String::from_utf8_lossy(&cikti.stdout).replace('\r', "");
         if !cikti.status.success() {
             let err = String::from_utf8_lossy(&cikti.stderr).replace('\r', "");
-            return Err(format!("{}{}", err.trim(), if out.trim().is_empty() { String::new() } else { format!(" {}", out.trim()) }));
+            return Err(format!(
+                "{}{}",
+                err.trim(),
+                if out.trim().is_empty() {
+                    String::new()
+                } else {
+                    format!(" {}", out.trim())
+                }
+            ));
         }
         Ok(out)
     }
 
     pub async fn shell(&self, seri: &str, komut: &str) -> Result<String, String> {
-        self.calistir(Some(seri), &["shell", komut], Duration::from_secs(20)).await
+        self.calistir(Some(seri), &["shell", komut], Duration::from_secs(20))
+            .await
     }
 }
 
@@ -104,7 +123,9 @@ fn bloklari_ayristir(buf: &mut Vec<u8>) -> Option<Vec<Cihaz>> {
         if buf.len() < 4 {
             break;
         }
-        let uzunluk = std::str::from_utf8(&buf[..4]).ok().and_then(|h| usize::from_str_radix(h, 16).ok());
+        let uzunluk = std::str::from_utf8(&buf[..4])
+            .ok()
+            .and_then(|h| usize::from_str_radix(h, 16).ok());
         let Some(uzunluk) = uzunluk else {
             // senkron kaybı: bir sonraki satıra atla
             match buf.iter().position(|&b| b == b'\n') {
@@ -127,7 +148,11 @@ fn bloklari_ayristir(buf: &mut Vec<u8>) -> Option<Vec<Cihaz>> {
             .lines()
             .filter_map(|l| {
                 let (seri, durum) = l.split_once('\t')?;
-                Some(Cihaz { seri: seri.to_string(), durum: durum.trim().to_string(), wifi: seri.contains(':') })
+                Some(Cihaz {
+                    seri: seri.to_string(),
+                    durum: durum.trim().to_string(),
+                    wifi: seri.contains(':'),
+                })
             })
             .collect();
         son = Some(liste);
@@ -144,7 +169,10 @@ pub struct Izleyici {
 
 impl Izleyici {
     pub fn yeni() -> Arc<Self> {
-        Arc::new(Self { cihazlar: Mutex::new(Vec::new()), surec: Mutex::new(None) })
+        Arc::new(Self {
+            cihazlar: Mutex::new(Vec::new()),
+            surec: Mutex::new(None),
+        })
     }
 
     pub fn baslat(self: &Arc<Self>, app: AppHandle, adb: Adb) {
@@ -152,7 +180,10 @@ impl Izleyici {
         tauri::async_runtime::spawn(async move {
             loop {
                 let mut c = adb.komut();
-                c.arg("track-devices").stdout(Stdio::piped()).stderr(Stdio::null()).kill_on_drop(true);
+                c.arg("track-devices")
+                    .stdout(Stdio::piped())
+                    .stderr(Stdio::null())
+                    .kill_on_drop(true);
                 match c.spawn() {
                     Ok(mut child) => {
                         let mut stdout = child.stdout.take().expect("stdout");
@@ -192,7 +223,10 @@ impl Izleyici {
     /// Kullanılacak cihaz: hazır USB bağlantısı varsa o, yoksa hazır Wi-Fi bağlantısı.
     pub fn secili(&self) -> Option<Cihaz> {
         let l = self.cihazlar.lock().unwrap();
-        l.iter().find(|c| c.hazir() && !c.wifi).or_else(|| l.iter().find(|c| c.hazir() && c.wifi)).cloned()
+        l.iter()
+            .find(|c| c.hazir() && !c.wifi)
+            .or_else(|| l.iter().find(|c| c.hazir() && c.wifi))
+            .cloned()
     }
 
     pub fn durdur(&self) {
@@ -213,7 +247,14 @@ mod testler {
         assert!(l.is_empty(), "son blok boş liste olmalı");
         let mut buf = b"0013ABCD1234XYZ\tdevice\n001e192.168.1.5:5555\tunauthorized\n".to_vec();
         let l = bloklari_ayristir(&mut buf).unwrap();
-        assert_eq!(l, vec![Cihaz { seri: "192.168.1.5:5555".into(), durum: "unauthorized".into(), wifi: true }]);
+        assert_eq!(
+            l,
+            vec![Cihaz {
+                seri: "192.168.1.5:5555".into(),
+                durum: "unauthorized".into(),
+                wifi: true
+            }]
+        );
         let mut buf = b"0013RZCR10".to_vec();
         assert!(bloklari_ayristir(&mut buf).is_none());
         assert_eq!(buf.len(), 10);

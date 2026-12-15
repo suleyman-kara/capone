@@ -6,13 +6,21 @@ use std::path::{Path, PathBuf};
 fn main() {
     println!("cargo:rustc-check-cfg=cfg(gomulu)");
     println!("cargo:rerun-if-env-changed=PROFILE");
-    let surum = std::env::var("PROFILE").map(|p| p == "release").unwrap_or(false);
+    let surum = std::env::var("PROFILE")
+        .map(|p| p == "release")
+        .unwrap_or(false);
     let kok = PathBuf::from(std::env::var("CARGO_MANIFEST_DIR").unwrap());
     let repo = kok.join("..").join("..");
     let dosyalar = [
         ("CAPONE_ADB", repo.join("platform-tools").join("adb.exe")),
-        ("CAPONE_ADBWINAPI", repo.join("platform-tools").join("AdbWinApi.dll")),
-        ("CAPONE_ADBWINUSBAPI", repo.join("platform-tools").join("AdbWinUsbApi.dll")),
+        (
+            "CAPONE_ADBWINAPI",
+            repo.join("platform-tools").join("AdbWinApi.dll"),
+        ),
+        (
+            "CAPONE_ADBWINUSBAPI",
+            repo.join("platform-tools").join("AdbWinUsbApi.dll"),
+        ),
         ("CAPONE_SCRCPY", kok.join("resources").join("scrcpy-server")),
     ];
     let hepsi_var = dosyalar.iter().all(|(_, p)| p.exists());

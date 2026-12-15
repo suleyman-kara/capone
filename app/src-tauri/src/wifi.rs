@@ -23,12 +23,18 @@ fn ip_ayristir(cikti: &str) -> Option<String> {
     cikti.lines().find_map(|l| {
         let l = l.trim();
         let adres = l.strip_prefix("inet ")?.split('/').next()?;
-        adres.parse::<std::net::Ipv4Addr>().ok().map(|a| a.to_string())
+        adres
+            .parse::<std::net::Ipv4Addr>()
+            .ok()
+            .map(|a| a.to_string())
     })
 }
 
 pub async fn ip_al(adb: &Adb, seri: &str) -> Option<String> {
-    adb.shell(seri, "ip -f inet addr show wlan0").await.ok().and_then(|c| ip_ayristir(&c))
+    adb.shell(seri, "ip -f inet addr show wlan0")
+        .await
+        .ok()
+        .and_then(|c| ip_ayristir(&c))
 }
 
 /// "192.168.1.5:5555" biçiminde mi? (yalnızca IPv4:port kabul edilir)
@@ -41,7 +47,9 @@ pub async fn baglan(adb: &Adb, adres: &str) -> Result<(), String> {
     if !adres_gecerli(adres) {
         return Err(format!("Geçersiz adres: {adres}"));
     }
-    let cikti = adb.calistir(None, &["connect", adres], Duration::from_secs(15)).await?;
+    let cikti = adb
+        .calistir(None, &["connect", adres], Duration::from_secs(15))
+        .await?;
     let c = cikti.trim();
     if c.contains("connected to") && !c.contains("failed") && !c.contains("cannot") {
         Ok(())
@@ -68,7 +76,12 @@ pub async fn hazirla(adb: &Adb, seri: &str) -> Result<Sonuc, String> {
             mesaj: "Telefonun Wi-Fi'si açıldı ama bir ağa bağlı değil. Telefonda bilgisayarın bağlı olduğu ağı seç (\"Wi-Fi ayarları\" düğmesi ya da canlı görüntü), sonra tekrar \"Wi-Fi'ye geç\"e bas.".into(),
         });
     };
-    adb.calistir(Some(seri), &["tcpip", &PORT.to_string()], Duration::from_secs(15)).await?;
+    adb.calistir(
+        Some(seri),
+        &["tcpip", &PORT.to_string()],
+        Duration::from_secs(15),
+    )
+    .await?;
     // adbd yeniden başlıyor: USB bağlantısı bir an düşüp geri gelir
     let adres = format!("{ip}:{PORT}");
     let mut son_hata = String::new();
@@ -85,7 +98,9 @@ pub async fn hazirla(adb: &Adb, seri: &str) -> Result<Sonuc, String> {
             Err(e) => son_hata = e,
         }
     }
-    Err(format!("Telefonun Wi-Fi adresi {ip} ama bilgisayar ulaşamadı. İkisi aynı ağda mı? ({son_hata})"))
+    Err(format!(
+        "Telefonun Wi-Fi adresi {ip} ama bilgisayar ulaşamadı. İkisi aynı ağda mı? ({son_hata})"
+    ))
 }
 
 /// Wi-Fi bağlantılarını keser, adbd'yi yalnız USB'ye alır ve telefonun Wi-Fi'sini kapatır.
@@ -97,10 +112,14 @@ pub async fn kapat(adb: &Adb, cihazlar: &[Cihaz]) -> Result<String, String> {
         Some(u) => {
             adb.shell(&u.seri, "svc wifi disable").await?;
             for c in &kablosuz {
-                let _ = adb.calistir(None, &["disconnect", &c.seri], Duration::from_secs(10)).await;
+                let _ = adb
+                    .calistir(None, &["disconnect", &c.seri], Duration::from_secs(10))
+                    .await;
             }
             // adbd'yi 5555'te dinlemekten çıkar (aynı ağdaki başka cihazlara kapı açık kalmasın)
-            let _ = adb.calistir(Some(&u.seri), &["usb"], Duration::from_secs(15)).await;
+            let _ = adb
+                .calistir(Some(&u.seri), &["usb"], Duration::from_secs(15))
+                .await;
             notlar.push("Wi-Fi kapatıldı, bağlantı USB'ye döndü.");
         }
         None => {
@@ -108,9 +127,17 @@ pub async fn kapat(adb: &Adb, cihazlar: &[Cihaz]) -> Result<String, String> {
                 return Err("Telefon bağlı değil".into());
             };
             // bağlantı bu komutla kopacağı için yanıt beklemeden gönder
-            let _ = adb.calistir(Some(&k.seri), &["shell", "svc wifi disable"], Duration::from_secs(4)).await;
+            let _ = adb
+                .calistir(
+                    Some(&k.seri),
+                    &["shell", "svc wifi disable"],
+                    Duration::from_secs(4),
+                )
+                .await;
             for c in &kablosuz {
-                let _ = adb.calistir(None, &["disconnect", &c.seri], Duration::from_secs(10)).await;
+                let _ = adb
+                    .calistir(None, &["disconnect", &c.seri], Duration::from_secs(10))
+                    .await;
             }
             notlar.push("Telefonun Wi-Fi'si kapatıldı ve bağlantı kesildi. Tekrar bağlanmak için USB kablosunu tak.");
         }

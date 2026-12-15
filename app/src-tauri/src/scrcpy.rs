@@ -52,17 +52,35 @@ impl Yayin {
         eski_tunelleri_temizle(adb, seri).await;
 
         // Sunucu dosyasını telefona gönder (boyut farklıysa)
-        let yerel = std::fs::metadata(jar).map_err(|e| format!("scrcpy sunucusu bulunamadı: {e}"))?.len();
-        let uzak = adb.shell(seri, &format!("stat -c %s {CIHAZ_JAR} 2>/dev/null")).await.unwrap_or_default();
+        let yerel = std::fs::metadata(jar)
+            .map_err(|e| format!("scrcpy sunucusu bulunamadı: {e}"))?
+            .len();
+        let uzak = adb
+            .shell(seri, &format!("stat -c %s {CIHAZ_JAR} 2>/dev/null"))
+            .await
+            .unwrap_or_default();
         if uzak.trim() != yerel.to_string() {
             let jar_s = jar.to_string_lossy();
-            adb.calistir(Some(seri), &["push", &jar_s, CIHAZ_JAR], Duration::from_secs(60)).await?;
+            adb.calistir(
+                Some(seri),
+                &["push", &jar_s, CIHAZ_JAR],
+                Duration::from_secs(60),
+            )
+            .await?;
         }
 
         // Tünel: adb boş bir PC portu seçer
         let scid = rastgele_scid();
         let port: u16 = adb
-            .calistir(Some(seri), &["forward", "tcp:0", &format!("localabstract:scrcpy_{scid:08x}")], Duration::from_secs(10))
+            .calistir(
+                Some(seri),
+                &[
+                    "forward",
+                    "tcp:0",
+                    &format!("localabstract:scrcpy_{scid:08x}"),
+                ],
+                Duration::from_secs(10),
+            )
             .await?
             .trim()
             .parse()
@@ -85,7 +103,9 @@ impl Yayin {
             .stdout(std::process::Stdio::null())
             .stderr(std::process::Stdio::null())
             .kill_on_drop(true);
-        let mut surec = c.spawn().map_err(|e| format!("scrcpy sunucusu başlatılamadı: {e}"))?;
+        let mut surec = c
+            .spawn()
+            .map_err(|e| format!("scrcpy sunucusu başlatılamadı: {e}"))?;
 
         // Video soketi: sunucu hazır olunca 1 baytlık "dummy" gönderir
         let mut video = None;
@@ -100,10 +120,18 @@ impl Yayin {
         }
         let Some(video) = video else {
             let _ = surec.start_kill();
-            let _ = adb.calistir(Some(seri), &["forward", "--remove", &format!("tcp:{port}")], Duration::from_secs(5)).await;
+            let _ = adb
+                .calistir(
+                    Some(seri),
+                    &["forward", "--remove", &format!("tcp:{port}")],
+                    Duration::from_secs(5),
+                )
+                .await;
             return Err("Telefondaki yayın sunucusu başlamadı".into());
         };
-        let kontrol = TcpStream::connect(("127.0.0.1", port)).await.map_err(|e| format!("kontrol soketi: {e}"))?;
+        let kontrol = TcpStream::connect(("127.0.0.1", port))
+            .await
+            .map_err(|e| format!("kontrol soketi: {e}"))?;
         let _ = kontrol.set_nodelay(true);
         let (mut kontrol_oku, kontrol_yaz) = kontrol.into_split();
         // Cihazdan gelen mesajlar (pano vb.) kullanılmıyor, sadece boşaltılır
@@ -114,7 +142,12 @@ impl Yayin {
 
         let genislik = Arc::new(AtomicU32::new(0));
         let yukseklik = Arc::new(AtomicU32::new(0));
-        let okuyucu = tauri::async_runtime::spawn(video_dongusu(video, kanal, genislik.clone(), yukseklik.clone()));
+        let okuyucu = tauri::async_runtime::spawn(video_dongusu(
+            video,
+            kanal,
+            genislik.clone(),
+            yukseklik.clone(),
+        ));
 
         *self.oturum.lock().await = Some(Oturum {
             seri: seri.to_string(),
@@ -130,14 +163,20 @@ impl Yayin {
     }
 
     pub async fn durdur(&self, adb: &Adb) {
-        let Some(mut o) = self.oturum.lock().await.take() else { return };
+        let Some(mut o) = self.oturum.lock().await.take() else {
+            return;
+        };
         if o.ekran_kapali.load(Ordering::Relaxed) {
             let _ = o.kontrol.lock().await.write_all(&[10, 1]).await; // ekranı geri aç
         }
         o.okuyucu.abort();
         let _ = o.surec.start_kill();
         let _ = adb
-            .calistir(Some(&o.seri), &["forward", "--remove", &format!("tcp:{}", o.port)], Duration::from_secs(5))
+            .calistir(
+                Some(&o.seri),
+                &["forward", "--remove", &format!("tcp:{}", o.port)],
+                Duration::from_secs(5),
+            )
             .await;
     }
 
@@ -148,10 +187,15 @@ impl Yayin {
     async fn gonder(&self, veri: &[u8]) -> Result<(), String> {
         let kontrol = {
             let g = self.oturum.lock().await;
-            g.as_ref().ok_or("Canlı görüntü açık değil")?.kontrol.clone()
+            g.as_ref()
+                .ok_or("Canlı görüntü açık değil")?
+                .kontrol
+                .clone()
         };
         let mut k = kontrol.lock().await;
-        k.write_all(veri).await.map_err(|e| format!("kontrol mesajı gönderilemedi: {e}"))
+        k.write_all(veri)
+            .await
+            .map_err(|e| format!("kontrol mesajı gönderilemedi: {e}"))
     }
 
     /// eylem: 0 = bas, 1 = bırak, 2 = sürükle. x/y video koordinatlarında.
@@ -159,12 +203,16 @@ impl Yayin {
         let (w, h) = {
             let g = self.oturum.lock().await;
             let o = g.as_ref().ok_or("Canlı görüntü açık değil")?;
-            (o.genislik.load(Ordering::Relaxed), o.yukseklik.load(Ordering::Relaxed))
+            (
+                o.genislik.load(Ordering::Relaxed),
+                o.yukseklik.load(Ordering::Relaxed),
+            )
         };
         if w == 0 || h == 0 {
             return Err("Görüntü boyutu henüz bilinmiyor".into());
         }
-        self.gonder(&dokunma_mesaji(eylem, x, y, w as u16, h as u16)).await
+        self.gonder(&dokunma_mesaji(eylem, x, y, w as u16, h as u16))
+            .await
     }
 
     pub async fn tus(&self, kod: u32) -> Result<(), String> {
@@ -187,19 +235,33 @@ impl Yayin {
 
 /// Uygulama çökerse ya da zorla kapatılırsa kalan scrcpy tünellerini kaldırır.
 async fn eski_tunelleri_temizle(adb: &Adb, seri: &str) {
-    let Ok(liste) = adb.calistir(None, &["forward", "--list"], Duration::from_secs(5)).await else { return };
+    let Ok(liste) = adb
+        .calistir(None, &["forward", "--list"], Duration::from_secs(5))
+        .await
+    else {
+        return;
+    };
     for satir in liste.lines() {
         let mut p = satir.split_whitespace();
         if let (Some(s), Some(yerel), Some(uzak)) = (p.next(), p.next(), p.next()) {
             if s == seri && uzak.starts_with("localabstract:scrcpy_") {
-                let _ = adb.calistir(Some(seri), &["forward", "--remove", yerel], Duration::from_secs(5)).await;
+                let _ = adb
+                    .calistir(
+                        Some(seri),
+                        &["forward", "--remove", yerel],
+                        Duration::from_secs(5),
+                    )
+                    .await;
             }
         }
     }
 }
 
 fn rastgele_scid() -> u32 {
-    let n = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap_or_default().as_nanos();
+    let n = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .unwrap_or_default()
+        .as_nanos();
     ((n ^ (n >> 31) ^ std::process::id() as u128) & 0x7fff_ffff) as u32
 }
 
@@ -209,16 +271,27 @@ async fn baglan_hazir(port: u16) -> std::io::Result<TcpStream> {
     match tokio::time::timeout(Duration::from_millis(1500), s.read_exact(&mut b)).await {
         Ok(Ok(_)) => Ok(s),
         Ok(Err(e)) => Err(e),
-        Err(_) => Err(std::io::Error::new(std::io::ErrorKind::TimedOut, "dummy bayt gelmedi")),
+        Err(_) => Err(std::io::Error::new(
+            std::io::ErrorKind::TimedOut,
+            "dummy bayt gelmedi",
+        )),
     }
 }
 
-async fn video_dongusu(mut s: TcpStream, kanal: Channel<InvokeResponseBody>, w: Arc<AtomicU32>, h: Arc<AtomicU32>) {
+async fn video_dongusu(
+    mut s: TcpStream,
+    kanal: Channel<InvokeResponseBody>,
+    w: Arc<AtomicU32>,
+    h: Arc<AtomicU32>,
+) {
     let sonuc: Result<(), String> = async {
         let mut codec = [0u8; 4];
         s.read_exact(&mut codec).await.map_err(|e| e.to_string())?;
         if &codec != b"h264" {
-            return Err(format!("beklenmeyen codec: {:?}", String::from_utf8_lossy(&codec)));
+            return Err(format!(
+                "beklenmeyen codec: {:?}",
+                String::from_utf8_lossy(&codec)
+            ));
         }
         loop {
             let mut b = [0u8; 12];
@@ -252,7 +325,9 @@ async fn video_dongusu(mut s: TcpStream, kanal: Channel<InvokeResponseBody>, w: 
             }
             let bas = m.len();
             m.resize(bas + boyut, 0);
-            s.read_exact(&mut m[bas..]).await.map_err(|e| e.to_string())?;
+            s.read_exact(&mut m[bas..])
+                .await
+                .map_err(|e| e.to_string())?;
             if kanal.send(InvokeResponseBody::Raw(m)).is_err() {
                 return Ok(());
             }
@@ -303,9 +378,15 @@ mod testler {
     fn mesaj_boyutlari() {
         // scrcpy testleriyle aynı boyutlar: tuş 14, dokunma 32 bayt
         assert_eq!(tus_mesaji(1, 66).len(), 14);
-        assert_eq!(tus_mesaji(1, 66), vec![0, 1, 0, 0, 0, 0x42, 0, 0, 0, 0, 0, 0, 0, 0]);
+        assert_eq!(
+            tus_mesaji(1, 66),
+            vec![0, 1, 0, 0, 0, 0x42, 0, 0, 0, 0, 0, 0, 0, 0]
+        );
         let d = dokunma_mesaji(0, 100.0, 200.0, 1080, 1920);
         assert_eq!(d.len(), 32);
-        assert_eq!(&d[10..22], &[0, 0, 0, 0x64, 0, 0, 0, 0xc8, 0x04, 0x38, 0x07, 0x80]);
+        assert_eq!(
+            &d[10..22],
+            &[0, 0, 0, 0x64, 0, 0, 0, 0xc8, 0x04, 0x38, 0x07, 0x80]
+        );
     }
 }

@@ -34,7 +34,13 @@ impl Konsol {
         }
     }
 
-    pub async fn calistir(&self, adb: &Adb, seri: &str, komut: &str, kanal: Channel<String>) -> Result<Bitis, String> {
+    pub async fn calistir(
+        &self,
+        adb: &Adb,
+        seri: &str,
+        komut: &str,
+        kanal: Channel<String>,
+    ) -> Result<Bitis, String> {
         let komut = komut.trim();
         if komut.is_empty() {
             return Err("Komut boş".into());
@@ -61,7 +67,10 @@ async fn calistir_ic(
     let bas = Instant::now();
     // hata çıktısını telefonda birleştir ki sırası korunsun
     let mut c = adb.komut();
-    c.args(["-s", seri, "shell", &format!("{komut} 2>&1")]).stdout(Stdio::piped()).stderr(Stdio::piped()).kill_on_drop(true);
+    c.args(["-s", seri, "shell", &format!("{komut} 2>&1")])
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .kill_on_drop(true);
     let mut cocuk = c.spawn().map_err(|e| format!("adb çalıştırılamadı: {e}"))?;
     let mut out = cocuk.stdout.take().expect("stdout");
     let mut err = cocuk.stderr.take().expect("stderr");
@@ -118,7 +127,11 @@ async fn calistir_ic(
         let _ = kanal.send(format!("{hata}\n"));
     }
     Ok(Bitis {
-        kod: if neden == "tamam" { durum.and_then(|d| d.code()) } else { None },
+        kod: if neden == "tamam" {
+            durum.and_then(|d| d.code())
+        } else {
+            None
+        },
         sure_ms: bas.elapsed().as_millis() as u64,
         neden,
     })

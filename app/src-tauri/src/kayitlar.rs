@@ -61,7 +61,10 @@ pub struct Sonuc {
 /// Kayıtların PC'deki kök klasörü. Geliştirme sırasında repo kökündeki `Kayitlar`
 /// (telefon.ps1 ile aynı yer), aksi halde `Videolar\Capone`.
 pub fn kok_klasor() -> PathBuf {
-    if let Some(mut d) = std::env::current_exe().ok().and_then(|p| p.parent().map(Path::to_path_buf)) {
+    if let Some(mut d) = std::env::current_exe()
+        .ok()
+        .and_then(|p| p.parent().map(Path::to_path_buf))
+    {
         for _ in 0..8 {
             if d.join("telefon.ps1").exists() {
                 return d.join("Kayitlar");
@@ -71,24 +74,36 @@ pub fn kok_klasor() -> PathBuf {
             }
         }
     }
-    let ev = std::env::var_os("USERPROFILE").map(PathBuf::from).unwrap_or_else(|| PathBuf::from("."));
+    let ev = std::env::var_os("USERPROFILE")
+        .map(PathBuf::from)
+        .unwrap_or_else(|| PathBuf::from("."));
     ev.join("Videos").join("Capone")
 }
 
 pub fn gun(zaman: i64) -> String {
     chrono::DateTime::from_timestamp(zaman, 0)
-        .map(|d| d.with_timezone(&chrono::Local).format("%Y-%m-%d").to_string())
+        .map(|d| {
+            d.with_timezone(&chrono::Local)
+                .format("%Y-%m-%d")
+                .to_string()
+        })
         .unwrap_or_else(|| "tarihsiz".into())
 }
 
 fn video_mu(ad: &str) -> bool {
     let a = ad.to_ascii_lowercase();
-    [".mp4", ".3gp", ".mkv", ".webm", ".mov"].iter().any(|u| a.ends_with(u))
+    [".mp4", ".3gp", ".mkv", ".webm", ".mov"]
+        .iter()
+        .any(|u| a.ends_with(u))
 }
 
 /// Telefonda güvenle kullanılabilecek dosya adı mı? (kabuk komutuna giriyor)
 fn guvenli_ad(ad: &str) -> bool {
-    !ad.is_empty() && !ad.starts_with('.') && ad.chars().all(|c| c.is_ascii_alphanumeric() || "_-. ()+".contains(c))
+    !ad.is_empty()
+        && !ad.starts_with('.')
+        && ad
+            .chars()
+            .all(|c| c.is_ascii_alphanumeric() || "_-. ()+".contains(c))
 }
 
 fn yerel_yol(kok: &Path, k: &Kayit) -> PathBuf {
@@ -96,7 +111,9 @@ fn yerel_yol(kok: &Path, k: &Kayit) -> PathBuf {
 }
 
 fn boyut_tutuyor(p: &Path, boyut: u64) -> bool {
-    std::fs::metadata(p).map(|m| m.is_file() && m.len() == boyut).unwrap_or(false)
+    std::fs::metadata(p)
+        .map(|m| m.is_file() && m.len() == boyut)
+        .unwrap_or(false)
 }
 
 /// `stat -c '%n|%s|%Y'` çıktısını ayrıştırır.
@@ -123,12 +140,25 @@ pub fn disk_bos(p: &Path) -> Option<u64> {
                 return None;
             }
         }
-        let genis: Vec<u16> = d.as_os_str().encode_wide().chain(std::iter::once(0)).collect();
+        let genis: Vec<u16> = d
+            .as_os_str()
+            .encode_wide()
+            .chain(std::iter::once(0))
+            .collect();
         let mut bos = 0u64;
         let ok = unsafe {
-            windows_sys::Win32::Storage::FileSystem::GetDiskFreeSpaceExW(genis.as_ptr(), &mut bos, std::ptr::null_mut(), std::ptr::null_mut())
+            windows_sys::Win32::Storage::FileSystem::GetDiskFreeSpaceExW(
+                genis.as_ptr(),
+                &mut bos,
+                std::ptr::null_mut(),
+                std::ptr::null_mut(),
+            )
         };
-        if ok != 0 { Some(bos) } else { None }
+        if ok != 0 {
+            Some(bos)
+        } else {
+            None
+        }
     }
     #[cfg(not(windows))]
     {
@@ -139,23 +169,34 @@ pub fn disk_bos(p: &Path) -> Option<u64> {
 
 pub async fn listele(adb: &Adb, seri: &str, kok: &Path) -> Result<Vec<Kayit>, String> {
     let komut = format!("cd {KAYNAK} 2>/dev/null && for f in *; do [ -f \"$f\" ] && stat -c '%n|%s|%Y' \"$f\"; done; true");
-    let cikti = adb.calistir(Some(seri), &["shell", &komut], Duration::from_secs(30)).await?;
+    let cikti = adb
+        .calistir(Some(seri), &["shell", &komut], Duration::from_secs(30))
+        .await?;
     let mut l: Vec<Kayit> = ayristir(&cikti)
         .into_iter()
         .map(|(ad, boyut, zaman)| {
-            let mut k = Kayit { gun: gun(zaman), video: video_mu(&ad), ad, boyut, zaman, aktarildi: false };
+            let mut k = Kayit {
+                gun: gun(zaman),
+                video: video_mu(&ad),
+                ad,
+                boyut,
+                zaman,
+                aktarildi: false,
+            };
             k.aktarildi = boyut_tutuyor(&yerel_yol(kok, &k), k.boyut);
             k
         })
         .collect();
-    l.sort_by(|a, b| b.zaman.cmp(&a.zaman));
+    l.sort_by_key(|k| std::cmp::Reverse(k.zaman));
     Ok(l)
 }
 
 /// Telefondaki dosyayı siler ve galeri veritabanından kaldırır.
 async fn telefondan_sil(adb: &Adb, seri: &str, ad: &str) -> Result<(), String> {
     if !guvenli_ad(ad) {
-        return Err(format!("{ad}: dosya adı beklenmedik karakterler içeriyor, silinmedi"));
+        return Err(format!(
+            "{ad}: dosya adı beklenmedik karakterler içeriyor, silinmedi"
+        ));
     }
     let yol = format!("{KAYNAK}/{ad}");
     adb.shell(seri, &format!("rm \"{yol}\" && content delete --uri content://media/external/file --where \"_data='{yol}'\""))
@@ -188,7 +229,15 @@ impl Aktarim {
 
     /// Seçilen (ya da tüm) aktarılmamış kayıtları PC'ye kopyalar. `sil` ise PC'deki kopyası
     /// doğrulanan her dosyayı telefondan siler. İlerleme "aktarim" olayıyla yayınlanır.
-    pub async fn aktar(&self, app: &AppHandle, adb: &Adb, seri: &str, kok: &Path, adlar: Option<Vec<String>>, sil: bool) -> Result<Sonuc, String> {
+    pub async fn aktar(
+        &self,
+        app: &AppHandle,
+        adb: &Adb,
+        seri: &str,
+        kok: &Path,
+        adlar: Option<Vec<String>>,
+        sil: bool,
+    ) -> Result<Sonuc, String> {
         if self.calisiyor.swap(true, Ordering::SeqCst) {
             return Err("Bir aktarım zaten sürüyor".into());
         }
@@ -227,7 +276,21 @@ impl Aktarim {
                 sonuc.zaten_vardi += 1;
             } else {
                 i += 1;
-                match self.kopyala(app, adb, seri, k, &hedef, i, n, toplam_bayt, toplam_boyut, basla).await {
+                match self
+                    .kopyala(
+                        app,
+                        adb,
+                        seri,
+                        k,
+                        &hedef,
+                        i,
+                        n,
+                        toplam_bayt,
+                        toplam_boyut,
+                        basla,
+                    )
+                    .await
+                {
                     Ok(true) => {
                         sonuc.kopyalanan += 1;
                         toplam_bayt += k.boyut;
@@ -335,14 +398,23 @@ impl Aktarim {
 }
 
 /// Seçilen kayıtları telefondan siler; PC'de aynı boyutta kopyası olmayanlara dokunmaz.
-pub async fn aktarilanlari_sil(adb: &Adb, seri: &str, kok: &Path, adlar: &[String]) -> Result<Sonuc, String> {
+pub async fn aktarilanlari_sil(
+    adb: &Adb,
+    seri: &str,
+    kok: &Path,
+    adlar: &[String],
+) -> Result<Sonuc, String> {
     let basla = Instant::now();
     let liste = listele(adb, seri, kok).await?;
     let mut sonuc = Sonuc::default();
     for ad in adlar {
-        let Some(k) = liste.iter().find(|k| &k.ad == ad) else { continue };
+        let Some(k) = liste.iter().find(|k| &k.ad == ad) else {
+            continue;
+        };
         if !boyut_tutuyor(&yerel_yol(kok, k), k.boyut) {
-            sonuc.hatalar.push(format!("{ad}: PC'de doğrulanmış kopyası yok, silinmedi"));
+            sonuc
+                .hatalar
+                .push(format!("{ad}: PC'de doğrulanmış kopyası yok, silinmedi"));
             continue;
         }
         match telefondan_sil(adb, seri, ad).await {

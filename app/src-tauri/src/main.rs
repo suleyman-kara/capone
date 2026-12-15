@@ -32,10 +32,14 @@ struct Uygulama {
 
 impl Uygulama {
     fn adb(&self) -> Result<&Adb, String> {
-        self.adb.as_ref().ok_or_else(|| "adb.exe bulunamadı. Repo kökünde '.\\telefon.ps1 Kurulum' çalıştır.".to_string())
+        self.adb.as_ref().ok_or_else(|| {
+            "adb.exe bulunamadı. Repo kökünde '.\\telefon.ps1 Kurulum' çalıştır.".to_string()
+        })
     }
     fn secili(&self) -> Result<Cihaz, String> {
-        self.izleyici.secili().ok_or_else(|| "Telefon bağlı değil".to_string())
+        self.izleyici
+            .secili()
+            .ok_or_else(|| "Telefon bağlı değil".to_string())
     }
 }
 
@@ -56,7 +60,10 @@ fn kaynak_bul(app: &AppHandle, ad: &str) -> Option<PathBuf> {
     }
     let mut d = std::env::current_exe().ok()?.parent()?.to_path_buf();
     for _ in 0..8 {
-        for aday in [d.join("resources").join(ad), d.join("app").join("src-tauri").join("resources").join(ad)] {
+        for aday in [
+            d.join("resources").join(ad),
+            d.join("app").join("src-tauri").join("resources").join(ad),
+        ] {
             if aday.exists() {
                 return Some(aday);
             }
@@ -102,17 +109,26 @@ fn cihazlar(u: State<'_, Uygulama>) -> Vec<Cihaz> {
 #[tauri::command]
 async fn telefon_durumu(u: State<'_, Uygulama>) -> Result<Option<device::TelefonDurumu>, String> {
     let adb = u.adb()?;
-    let Some(c) = u.izleyici.secili() else { return Ok(None) };
+    let Some(c) = u.izleyici.secili() else {
+        return Ok(None);
+    };
     device::oku(adb, &c.seri, c.wifi).await.map(Some)
 }
 
 // ------------------------------------------------------------------ canlı görüntü
 
 #[tauri::command]
-async fn yayin_baslat(u: State<'_, Uygulama>, kalite: String, kanal: Channel<InvokeResponseBody>) -> Result<String, String> {
+async fn yayin_baslat(
+    u: State<'_, Uygulama>,
+    kalite: String,
+    kanal: Channel<InvokeResponseBody>,
+) -> Result<String, String> {
     let adb = u.adb()?;
     let c = u.secili()?;
-    let jar = u.jar.as_ref().ok_or("scrcpy sunucusu bulunamadı. Repo kökünde '.\\telefon.ps1 Kurulum' çalıştır.")?;
+    let jar = u
+        .jar
+        .as_ref()
+        .ok_or("scrcpy sunucusu bulunamadı. Repo kökünde '.\\telefon.ps1 Kurulum' çalıştır.")?;
     u.yayin.baslat(adb, &c.seri, jar, &kalite, kanal).await?;
     Ok(c.seri)
 }
@@ -135,7 +151,10 @@ async fn tus(u: State<'_, Uygulama>, kod: u32) -> Result<(), String> {
     }
     // yayın kapalıyken de çalışsın
     let c = u.secili()?;
-    u.adb()?.shell(&c.seri, &format!("input keyevent {kod}")).await.map(|_| ())
+    u.adb()?
+        .shell(&c.seri, &format!("input keyevent {kod}"))
+        .await
+        .map(|_| ())
 }
 
 #[tauri::command]
@@ -149,7 +168,11 @@ async fn ekran_gucu(u: State<'_, Uygulama>, acik: bool) -> Result<(), String> {
 async fn kamera_ac(u: State<'_, Uygulama>, kip: String) -> Result<(), String> {
     let adb = u.adb()?;
     let c = u.secili()?;
-    adb.shell(&c.seri, "input keyevent KEYCODE_WAKEUP; am start -a android.media.action.STILL_IMAGE_CAMERA").await?;
+    adb.shell(
+        &c.seri,
+        "input keyevent KEYCODE_WAKEUP; am start -a android.media.action.STILL_IMAGE_CAMERA",
+    )
+    .await?;
     if kip == "video" {
         tokio::time::sleep(Duration::from_millis(1500)).await;
         adb.shell(&c.seri, "input tap 517 1200").await?;
@@ -163,13 +186,24 @@ async fn kamera_ac(u: State<'_, Uygulama>, kip: String) -> Result<(), String> {
 async fn kayit_listesi(u: State<'_, Uygulama>) -> Result<kayitlar::Liste, String> {
     let c = u.secili()?;
     let l = kayitlar::listele(u.adb()?, &c.seri, &u.kayit_kok).await?;
-    Ok(kayitlar::Liste { kayitlar: l, klasor: u.kayit_kok.display().to_string(), pc_bos: kayitlar::disk_bos(&u.kayit_kok) })
+    Ok(kayitlar::Liste {
+        kayitlar: l,
+        klasor: u.kayit_kok.display().to_string(),
+        pc_bos: kayitlar::disk_bos(&u.kayit_kok),
+    })
 }
 
 #[tauri::command]
-async fn kayit_aktar(app: AppHandle, u: State<'_, Uygulama>, adlar: Option<Vec<String>>, sil: bool) -> Result<kayitlar::Sonuc, String> {
+async fn kayit_aktar(
+    app: AppHandle,
+    u: State<'_, Uygulama>,
+    adlar: Option<Vec<String>>,
+    sil: bool,
+) -> Result<kayitlar::Sonuc, String> {
     let c = u.secili()?;
-    u.aktarim.aktar(&app, u.adb()?, &c.seri, &u.kayit_kok, adlar, sil).await
+    u.aktarim
+        .aktar(&app, u.adb()?, &c.seri, &u.kayit_kok, adlar, sil)
+        .await
 }
 
 #[tauri::command]
@@ -187,7 +221,11 @@ async fn kayit_sil(u: State<'_, Uygulama>, adlar: Vec<String>) -> Result<kayitla
 }
 
 #[tauri::command]
-fn klasor_ac(u: State<'_, Uygulama>, gun: Option<String>, ad: Option<String>) -> Result<(), String> {
+fn klasor_ac(
+    u: State<'_, Uygulama>,
+    gun: Option<String>,
+    ad: Option<String>,
+) -> Result<(), String> {
     kayitlar::gezginde_ac(&u.kayit_kok, gun.as_deref(), ad.as_deref())
 }
 
@@ -196,7 +234,14 @@ fn klasor_ac(u: State<'_, Uygulama>, gun: Option<String>, ad: Option<String>) ->
 #[tauri::command]
 async fn wifi_hazirla(u: State<'_, Uygulama>) -> Result<wifi::Sonuc, String> {
     let adb = u.adb()?;
-    let usb = u.izleyici.cihazlar.lock().unwrap().iter().find(|c| c.hazir() && !c.wifi).cloned();
+    let usb = u
+        .izleyici
+        .cihazlar
+        .lock()
+        .unwrap()
+        .iter()
+        .find(|c| c.hazir() && !c.wifi)
+        .cloned();
     let usb = usb.ok_or("Wi-Fi'ye geçmek için telefon USB ile bağlı olmalı")?;
     wifi::hazirla(adb, &usb.seri).await
 }
@@ -218,7 +263,13 @@ async fn wifi_kapat(u: State<'_, Uygulama>) -> Result<String, String> {
 #[tauri::command]
 async fn wifi_ayarlari(u: State<'_, Uygulama>) -> Result<(), String> {
     let c = u.secili()?;
-    u.adb()?.shell(&c.seri, "input keyevent KEYCODE_WAKEUP; am start -a android.settings.WIFI_SETTINGS").await.map(|_| ())
+    u.adb()?
+        .shell(
+            &c.seri,
+            "input keyevent KEYCODE_WAKEUP; am start -a android.settings.WIFI_SETTINGS",
+        )
+        .await
+        .map(|_| ())
 }
 
 // ------------------------------------------------------------------ bakım
@@ -230,7 +281,12 @@ async fn bakim_durumu(u: State<'_, Uygulama>) -> Result<bakim::Durum, String> {
 }
 
 #[tauri::command]
-async fn paket_islem(app: AppHandle, u: State<'_, Uygulama>, paketler: Vec<String>, kaldir: bool) -> Result<bakim::IslemSonucu, String> {
+async fn paket_islem(
+    app: AppHandle,
+    u: State<'_, Uygulama>,
+    paketler: Vec<String>,
+    kaldir: bool,
+) -> Result<bakim::IslemSonucu, String> {
     let c = u.secili()?;
     bakim::paket_islem(&app, u.adb()?, &c.seri, &paketler, kaldir).await
 }
@@ -270,13 +326,19 @@ async fn yeniden_baslat(u: State<'_, Uygulama>) -> Result<(), String> {
     let adb = u.adb()?;
     let c = u.secili()?;
     u.yayin.durdur(adb).await;
-    adb.calistir(Some(&c.seri), &["reboot"], Duration::from_secs(20)).await.map(|_| ())
+    adb.calistir(Some(&c.seri), &["reboot"], Duration::from_secs(20))
+        .await
+        .map(|_| ())
 }
 
 // ------------------------------------------------------------------ konsol
 
 #[tauri::command]
-async fn konsol_calistir(u: State<'_, Uygulama>, komut: String, kanal: Channel<String>) -> Result<konsol::Bitis, String> {
+async fn konsol_calistir(
+    u: State<'_, Uygulama>,
+    komut: String,
+    kanal: Channel<String>,
+) -> Result<konsol::Bitis, String> {
     let c = u.secili()?;
     u.konsol.calistir(u.adb()?, &c.seri, &komut, kanal).await
 }
