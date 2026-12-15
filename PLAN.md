@@ -57,7 +57,7 @@ Node sunucusunun yaptığı her şey Rust'a taşınır. Uygulama kapanınca tele
 
 Her aşama telefonla gerçek olarak test edilip ayrı commit olarak atılır.
 
-**Durum:** ✅ Aşama 0 · ✅ Aşama 1 · ✅ Aşama 2 · ✅ Aşama 3 · ✅ Aşama 4 · ✅ Aşama 5 · ✅ Aşama 6
+**Durum:** ✅ Aşama 0 · ✅ Aşama 1 · ✅ Aşama 2 · ✅ Aşama 3 · ✅ Aşama 4 · ✅ Aşama 5 · ✅ Aşama 6 · ✅ Aşama 7
 
 Geliştirme sırasında çalıştırmak için (repo kökünde `platform-tools/` olmalı, yoksa `.\telefon.ps1 Kurulum`):
 ```powershell
@@ -69,6 +69,7 @@ cargo test         # birim testleri
 ## Verilen kararlar
 - Node sitesi (`canli/`) aşama 2 bitince **silindi**. Wi-Fi ADB özelliği Capone'a eklendi (`wifi.rs`, Canlı sekmesi → Bağlantı).
 - İmzasız `.exe` için SmartScreen uyarısı kabul: imzalama yapılmayacak.
+- Paketleme: kurulum dosyası yerine tek taşınabilir `Capone.exe` (`.\telefon.ps1 Paketle`). adb ve scrcpy sürüm derlemesine gömülü (`build.rs`, `gomulu.rs`), ilk açılışta `%LOCALAPPDATA%\Capone\araclar\` altına çıkarılır.
 
 ## Açık konular
 - Uygulama Windows ile birlikte açılsın mı? (Şimdilik hayır; istenirse aşama 6'da ayara eklenir.)

@@ -13,6 +13,8 @@
 #     powershell -ExecutionPolicy Bypass -File .\telefon.ps1 Kurulum
 #   Capone masaüstü uygulamasını aç (canlı görüntü ve kontrol):
 #     powershell -ExecutionPolicy Bypass -File .\telefon.ps1 Capone
+#   Capone'u tek dosya olarak derle (adb ve scrcpy içinde): repo kökünde Capone.exe oluşur:
+#     powershell -ExecutionPolicy Bypass -File .\telefon.ps1 Paketle
 #   Yeni kayıtları PC'ye aktar (Kayitlar\YYYY-AA-GG\), -Sil ile aktarılanları telefondan siler:
 #     powershell -ExecutionPolicy Bypass -File .\telefon.ps1 Aktar
 #     powershell -ExecutionPolicy Bypass -File .\telefon.ps1 Aktar -Sil
@@ -25,7 +27,7 @@
 
 param(
     [Parameter(Mandatory = $true, Position = 0)]
-    [ValidateSet("Kurulum", "Temizle", "GeriYukle", "Bilgi", "Capone", "Aktar", "PilTesti", "PilRaporu")]
+    [ValidateSet("Kurulum", "Temizle", "GeriYukle", "Bilgi", "Capone", "Paketle", "Aktar", "PilTesti", "PilRaporu")]
     [string]$Islem,
     [switch]$Sil,
     [Parameter(Position = 1, ValueFromRemainingArguments = $true)]
@@ -80,9 +82,24 @@ function Test-Baglanti {
     }
 }
 
+if ($Islem -eq "Paketle") {
+    $kok = Join-Path $PSScriptRoot "app\src-tauri"
+    $cargo = "$env:USERPROFILE\.cargo\bin\cargo.exe"
+    if (-not (Test-Path $cargo)) { throw "Rust kurulu değil. Bkz. PLAN.md" }
+    foreach ($f in "platform-tools\adb.exe", "platform-tools\AdbWinApi.dll", "platform-tools\AdbWinUsbApi.dll", "app\src-tauri\resources\scrcpy-server") {
+        if (-not (Test-Path (Join-Path $PSScriptRoot $f))) { throw "$f yok. Önce: .\telefon.ps1 Kurulum" }
+    }
+    Write-Host "Capone sürüm derlemesi (birkaç dakika sürer)..."
+    Push-Location $kok; try { & $cargo build --release --features tauri/custom-protocol; if ($LASTEXITCODE) { throw "Derleme başarısız" } } finally { Pop-Location }
+    $hedef = Join-Path $PSScriptRoot "Capone.exe"
+    Copy-Item (Join-Path $kok "target\release\capone.exe") $hedef -Force
+    Write-Host ("Hazır: {0} ({1:N1} MB). Tek dosya; başka bir bilgisayara kopyalanabilir." -f $hedef, ((Get-Item $hedef).Length / 1MB))
+    return
+}
+
 if ($Islem -eq "Capone") {
     $kok = Join-Path $PSScriptRoot "app\src-tauri"
-    $exe = @("target\release\capone.exe", "target\debug\capone.exe") | ForEach-Object { Join-Path $kok $_ } | Where-Object { Test-Path $_ } | Select-Object -First 1
+    $exe = @((Join-Path $PSScriptRoot "Capone.exe"), (Join-Path $kok "target\release\capone.exe"), (Join-Path $kok "target\debug\capone.exe")) | Where-Object { Test-Path $_ } | Select-Object -First 1
     if ($exe) { Start-Process $exe; Write-Host "Capone açıldı: $exe"; return }
     $cargo = "$env:USERPROFILE\.cargo\bin\cargo.exe"
     if (-not (Test-Path $cargo)) { throw "Capone henüz derlenmemiş ve Rust kurulu değil. Bkz. PLAN.md" }

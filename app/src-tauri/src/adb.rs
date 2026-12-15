@@ -34,9 +34,13 @@ pub struct Adb {
 }
 
 impl Adb {
-    /// adb.exe'yi bul: önce uygulamayla paketlenen kopya, sonra (geliştirme sırasında)
+    /// adb.exe'yi bul: önce exe'ye gömülü kopya, sonra uygulamayla paketlenen kopya, sonra (geliştirme sırasında)
     /// çalışan programın üst klasörlerindeki `platform-tools/adb.exe`.
     pub fn bul(app: &AppHandle) -> Option<Self> {
+        // tek exe: sürüm derlemesine gömülü kopya
+        if let Some(k) = crate::gomulu::klasor() {
+            return Some(Self { yol: k.join("adb.exe") });
+        }
         if let Ok(dir) = app.path().resource_dir() {
             let p = dir.join("resources").join("platform-tools").join("adb.exe");
             if p.exists() {

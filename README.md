@@ -81,14 +81,23 @@ Telefon internete bağlı olmadığı için tarihi **23 Haziran 2024**'te kalmı
 Samsung'un "Bataryayı koru" özelliği açıldı: şarj %85'te durur. Yıpranmış ve sık sık prizde duran bir batarya için daha sağlıklı. Kapatmak için: Ayarlar > Pil ve cihaz bakımı > Pil > Diğer pil ayarları > Bataryayı koru.
 
 ### 6. Capone masaüstü uygulaması
-Telefon standda ve USB'de dururken her şeyi tek bir Windows uygulamasından yönetmek için **Capone** yazılıyor (Tauri 2 + Rust, `app/` klasörü). Plan ve aşamalar [PLAN.md](PLAN.md)'de.
+Telefon standda ve USB'de dururken her şeyi tek bir Windows uygulamasından yönetmek için **Capone** (Tauri 2 + Rust, `app/` klasörü). Plan ve aşamalar [PLAN.md](PLAN.md)'de.
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File .\telefon.ps1 Capone
 ```
-Derlenmiş sürüm varsa onu açar, yoksa derleyip açar (Rust ve MSVC Build Tools gerekli).
+Önce repo kökündeki `Capone.exe`'yi, yoksa derlenmiş sürümü açar; hiçbiri yoksa derleyip açar (Rust ve MSVC Build Tools gerekli).
 
-**Şu an çalışanlar (aşama 0–6 ve Wi-Fi):**
+**Tek dosya (Capone.exe):**
+```powershell
+powershell -ExecutionPolicy Bypass -File .\telefon.ps1 Paketle
+```
+Repo kökünde yaklaşık 16 MB'lık `Capone.exe` oluşur. adb ve scrcpy sunucusu içine gömülüdür; ilk açılışta `%LOCALAPPDATA%\Capone\araclar\` altına çıkarılır. Rust, Node ya da platform-tools gerekmez, yalnızca Windows 10/11'de hazır gelen WebView2. Başka bir bilgisayara kopyalanabilir; ilk açılışta SmartScreen "Windows bilgisayarınızı korudu" derse **Ek bilgi → Yine de çalıştır** (exe imzasız).
+
+- Repo içinden açılırsa kayıtlar repodaki `Kayitlar\` klasörüne, başka bir yerden açılırsa `%USERPROFILE%\Videos\Capone\` (Videolar\Capone) klasörüne aktarılır.
+- `Capone.exe` git'e girmez. İçinde Google'ın adb'si olduğu için herkese açık paylaşma; kişisel kullanım için.
+
+**Çalışanlar:**
 
 | Özellik | Açıklama |
 |---|---|
@@ -112,7 +121,7 @@ Derlenmiş sürüm varsa onu açar, yoksa derleyip açar (Rust ve MSVC Build Too
 | Uyarılar | 40 °C'de sarı "ısınıyor", 43 °C'de kırmızı alarm bandı ve görev çubuğunda yanıp sönme; kayıt sürerken 1 saatten az yer kalınca uyarı, 10 dakikadan az kalınca alarm |
 | Son 12 saat | Bakım sekmesinde batarya ve sıcaklık grafikleri (Capone açıkken dakikada bir ölçülür, üzerine gelince değer görünür) |
 
-Sıradaki: tek `.exe` paketi.
+Planın bütün aşamaları (0–7) bitti.
 
 Arka planda açık kaynaklı [scrcpy](https://github.com/Genymobile/scrcpy) v5.1'in sunucu dosyası kullanılıyor (`app/src-tauri/resources/scrcpy-server`, SHA-256 `7adb82c9…1739`). Telefona hiçbir uygulama yüklenmiyor; yayın sırasında geçici olarak çalışıp kapanıyor, uygulama kapanınca tünelleri de temizleniyor.
 
@@ -132,7 +141,7 @@ Hangi servisin ne kadar pil yediğini ölçmek için:
 
 | Dosya | Ne işe yarar |
 |---|---|
-| [`telefon.ps1`](telefon.ps1) | Tek script: kurulum, temizle, geri yükle, bilgi, Capone, aktar, pil testi |
+| [`telefon.ps1`](telefon.ps1) | Tek script: kurulum, temizle, geri yükle, bilgi, Capone, paketle, aktar, pil testi |
 | [`app/`](app/) | Capone masaüstü uygulaması (Rust + WebView2) |
 | [`PLAN.md`](PLAN.md) | Capone'un planı ve aşamaları |
 | `Kayitlar/` | PC'ye aktarılan fotoğraf ve videolar, gün gün klasörlerde (repoda yok) |

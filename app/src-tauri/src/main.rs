@@ -5,6 +5,7 @@
 mod adb;
 mod bakim;
 mod device;
+mod gomulu;
 mod kayitlar;
 mod konsol;
 mod scrcpy;
@@ -41,6 +42,12 @@ impl Uygulama {
 /// Uygulamayla gelen bir dosyayı bulur: önce paketlenmiş kaynaklarda (resources/...),
 /// geliştirme sırasında da çalışan programın üst klasörlerinde app/src-tauri/resources/... altında.
 fn kaynak_bul(app: &AppHandle, ad: &str) -> Option<PathBuf> {
+    if let Some(k) = gomulu::klasor() {
+        let p = k.join(ad);
+        if p.exists() {
+            return Some(p);
+        }
+    }
     if let Ok(dir) = app.path().resource_dir() {
         let p = dir.join("resources").join(ad);
         if p.exists() {
