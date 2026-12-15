@@ -25,12 +25,14 @@
   <div class="main">
     <header class="bar">
       <div class="chip" id="cBaglanti"><i class="dot"></i><span>Bekleniyor</span></div>
+      <div class="chip kayit" id="cKayit" hidden title="Telefon video kaydediyor"><i></i><span></span></div>
       <div class="chip" id="cBatarya" hidden></div>
       <div class="chip" id="cSicaklik" hidden></div>
       <div class="chip" id="cAlan" hidden></div>
       <div class="grow"></div>
       <div class="chip muted" id="cModel" hidden></div>
     </header>
+    <div class="bant" id="bant" hidden><b id="bantBaslik"></b><span id="bantMetin"></span><span class="grow"></span><button class="link" id="bantKapat">Gizle</button></div>
 
     <section class="page active canli" id="p-canli">
       <div class="empty" id="bos">
@@ -45,6 +47,7 @@
           <div class="screen" id="screen">
             <canvas id="cv" width="720" height="1600"></canvas>
             <div class="badge-live" id="live"><i></i>CANLI</div>
+            <div class="badge-kayit" id="rec" hidden><i></i>KAYIT <b id="recSure">0:00</b></div>
             <div class="fps" id="fps"></div>
             <div class="overlay" id="overlay">
               <div id="ovText">Canlı görüntü kapalı</div>
@@ -155,6 +158,7 @@
             <dt>Bağlantı</dt><dd id="kBaglanti">–</dd>
             <dt>Ekran</dt><dd id="kEkran">–</dd>
             <dt>Boş alan</dt><dd id="kAlan">–</dd>
+            <dt>Video için yer</dt><dd id="kKapasite" title="Son videonun boyutuna göre tahmin">–</dd>
           </dl>
         </div>
         <div class="card">
@@ -164,6 +168,13 @@
             <dt>Wi-Fi</dt><dd id="kWifi">–</dd>
             <dt>IP adresi</dt><dd id="kIp">–</dd>
           </dl>
+        </div>
+      </div>
+      <div class="card grafik-kart">
+        <div class="bas"><h3>Son 12 saat</h3><span class="alt-metin" id="gOzet">Capone açıkken dakikada bir ölçülür</span></div>
+        <div class="grafikler">
+          <figure class="grafik" id="grafikPil"><figcaption>Batarya <b></b></figcaption><svg></svg><div class="ipucu" hidden></div></figure>
+          <figure class="grafik" id="grafikIsi"><figcaption>Sıcaklık <b></b></figcaption><svg></svg><div class="ipucu" hidden></div></figure>
         </div>
       </div>
       <div class="card bolum">

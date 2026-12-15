@@ -221,3 +221,24 @@ kbd { font: 11px ui-monospace, Consolas, monospace; background: #22252a; border:
 .g-satir.hata span { color: var(--bad); }
 .g-bos { color: var(--muted); padding: 6px; }
 .gunluk h3 { font-size: 11px; text-transform: uppercase; letter-spacing: .1em; color: var(--muted); font-weight: 600; }
+
+/* ---------------- Stand ekleri */
+.chip.kayit { color: #ffb4ab; border-color: #5a2a26; background: #2a1715; font-weight: 600; }
+.chip.kayit i, .badge-kayit i { width: 8px; height: 8px; border-radius: 50%; background: var(--bad); animation: nabiz 1.2s infinite; }
+.badge-kayit { position: absolute; top: 12px; left: 50%; transform: translateX(-50%); display: flex; align-items: center; gap: 7px;
+  font-size: 11px; letter-spacing: .08em; background: rgba(40, 10, 10, .75); color: #ffd0c9; padding: 3px 10px; border-radius: 99px; }
+.badge-kayit[hidden] { display: none; }
+.badge-kayit b { font-variant-numeric: tabular-nums; letter-spacing: 0; font-weight: 600; }
+.bant { display: flex; align-items: center; gap: 10px; padding: 9px 18px; font-size: 13px; border-bottom: 1px solid var(--line);
+  background: #2e2410; color: #ffe3a6; }
+.bant.alarm { background: #3a1513; color: #ffc9c3; animation: bantNabiz 1.6s ease-in-out infinite; }
+.bant b::before { content: "⚠ "; }
+@keyframes bantNabiz { 50% { background: #4a1916; } }
+.grafik-kart .bas { margin-bottom: 4px; }
+.grafikler { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 18px; }
+.grafik { position: relative; margin: 0; }
+.grafik figcaption { font-size: 12.5px; color: var(--muted); margin-bottom: 4px; }
+.grafik figcaption b { color: var(--text); font-weight: 600; margin-left: 4px; font-variant-numeric: tabular-nums; }
+.grafik svg { display: block; width: 100%; height: 120px; overflow: visible; }
+.grafik .ipucu { position: absolute; pointer-events: none; background: #23262b; border: 1px solid var(--line2); border-radius: 8px;
+  padding: 4px 8px; font-size: 12px; white-space: nowrap; transform: translate(-50%, -110%); font-variant-numeric: tabular-nums; }

@@ -88,7 +88,7 @@ powershell -ExecutionPolicy Bypass -File .\telefon.ps1 Capone
 ```
 Derlenmiş sürüm varsa onu açar, yoksa derleyip açar (Rust ve MSVC Build Tools gerekli).
 
-**Şu an çalışanlar (aşama 0–5 ve Wi-Fi):**
+**Şu an çalışanlar (aşama 0–6 ve Wi-Fi):**
 
 | Özellik | Açıklama |
 |---|---|
@@ -107,8 +107,12 @@ Derlenmiş sürüm varsa onu açar, yoksa derleyip açar (Rust ve MSVC Build Too
 | Bakım: pil | Pil sağlığı, voltaj, kapasite; son sıfırlamadan beri pilde geçen süre, harcanan mAh ve en çok harcayanlar; **Pil testini başlat** (PilTesti/PilRaporu'nun karşılığı) |
 | Konsol | Telefonda `adb shell` komutu çalıştırır, çıktı canlı akar; hazır komutlar (batarya, sıcaklıklar, depolama, son kayıtlar, CPU, çökmeler, canlı log…), ↑/↓ ile geçmiş, **Durdur** (`Ctrl+C`). Silme/kaldırma/ayar değiştiren komutlar onay ister |
 | Günlük | Uygulamanın yaptığı her işlem ve hata saatiyle (Konsol sekmesinin sağında) |
+| Kayıt sayacı | Telefon video kaydederken üst çubukta ve canlı görüntüde **● Kayıt 1:02:06**. Kayıt telefondan okunur, ekrana dokunarak başlatılan kayıt da görünür; Samsung'un uzun kayıtları dosyalara bölmesi tek kayıt sayılır |
+| Kalan kayıt süresi | Boş alan ve son videonun boyutuna göre "≈ 22 sa video" tahmini (üst çubuk ve Bakım → Telefon) |
+| Uyarılar | 40 °C'de sarı "ısınıyor", 43 °C'de kırmızı alarm bandı ve görev çubuğunda yanıp sönme; kayıt sürerken 1 saatten az yer kalınca uyarı, 10 dakikadan az kalınca alarm |
+| Son 12 saat | Bakım sekmesinde batarya ve sıcaklık grafikleri (Capone açıkken dakikada bir ölçülür, üzerine gelince değer görünür) |
 
-Sıradakiler: stand ekleri, tek `.exe` paketi.
+Sıradaki: tek `.exe` paketi.
 
 Arka planda açık kaynaklı [scrcpy](https://github.com/Genymobile/scrcpy) v5.1'in sunucu dosyası kullanılıyor (`app/src-tauri/resources/scrcpy-server`, SHA-256 `7adb82c9…1739`). Telefona hiçbir uygulama yüklenmiyor; yayın sırasında geçici olarak çalışıp kapanıyor, uygulama kapanınca tünelleri de temizleniyor.
 
