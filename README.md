@@ -10,7 +10,6 @@ Bu telefon internete hiç bağlanmadan sıfırdan kuruldu ve yalnızca kamera ol
 | | |
 |---|---|
 | Model | Samsung Galaxy A42 5G (**SM-A426B**) |
-| Seri no (ADB) | ABCD1234XYZ |
 | Android | 12 (API 31), One UI 4.1 |
 | Yazılım sürümü | SP1A.210812.016.A426BXXS7DXF1 |
 | Bölge kodu (CSC) | THL (Tayland) |
