@@ -94,7 +94,7 @@ powershell -ExecutionPolicy Bypass -File .\telefon.ps1 Paketle
 Repo kökünde yaklaşık 16 MB'lık `Capone.exe` oluşur. adb ve scrcpy sunucusu içine gömülüdür; ilk açılışta `%LOCALAPPDATA%\Capone\araclar\` altına çıkarılır. Rust, Node ya da platform-tools gerekmez, yalnızca Windows 10/11'de hazır gelen WebView2. Başka bir bilgisayara kopyalanabilir; ilk açılışta SmartScreen "Windows bilgisayarınızı korudu" derse **Ek bilgi → Yine de çalıştır** (exe imzasız).
 
 - Repo içinden açılırsa kayıtlar repodaki `Kayitlar\` klasörüne, başka bir yerden açılırsa `%USERPROFILE%\Videos\Capone\` (Videolar\Capone) klasörüne aktarılır.
-- `Capone.exe` git'e girmez. İçinde Google'ın adb'si olduğu için herkese açık paylaşma; kişisel kullanım için.
+- `Capone.exe` git'e girmez; sürümler GitHub Releases'tan dağıtılır. İçine gömülen adb ve scrcpy'nin lisansları: [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
 **Çalışanlar:**
 
@@ -196,3 +196,7 @@ Elle yapmak istersen: telefonu kabloyla bağla, bildirimden **"Dosya aktarımı"
 - Kameradaki "Eğlence" (Snapchat lensleri) ve AR modları yok.
 - Yazılım güncellemesi kapalı. Telefon internete bağlansa bile güncelleme almaz.
 - USB hata ayıklama açık kaldı. Bir daha bilgisayara bağlamayacaksan Ayarlar > Geliştirici seçenekleri'nden kapatabilirsin.
+
+## Lisans
+
+Capone ve bu repodaki script'ler [MIT lisansı](LICENSE) ile dağıtılır. `Capone.exe`'nin içine gömülen adb ve scrcpy sunucusunun lisansları için: [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
