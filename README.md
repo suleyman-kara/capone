@@ -142,6 +142,8 @@ Hangi servisin ne kadar pil yediğini ölçmek için:
 |---|---|
 | [`telefon.ps1`](telefon.ps1) | Tek script: kurulum, temizle, geri yükle, bilgi, Capone, paketle, aktar, pil testi |
 | [`app/`](app/) | Capone masaüstü uygulaması (Rust + WebView2) |
+| [`araclar.json`](araclar.json) | adb ve scrcpy sunucusunun sabitlenmiş sürümleri, adresleri ve SHA-256 değerleri |
+| [`.github/`](.github/) | CI, sürüm derlemesi ve araç sürüm denetimi |
 | [`PLAN.md`](PLAN.md) | Capone'un planı ve aşamaları |
 | `Kayitlar/` | PC'ye aktarılan fotoğraf ve videolar, gün gün klasörlerde (repoda yok) |
 | `platform-tools/` | Google'ın ADB aracı, resmi ve imzalı (repoda yok, `Kurulum` indirir) |
@@ -150,7 +152,7 @@ Hangi servisin ne kadar pil yediğini ölçmek için:
 
 ## Script kullanımı
 
-**İlk kurulum (repo yeni klonlandıysa):** ADB ve scrcpy sunucusu repoda yok. Bu komut ikisini de indirir, ADB'nin Google imzasını ve scrcpy dosyasının SHA-256 değerini doğrular. Capone'u derlemek için ayrıca Rust ve MSVC Build Tools gerekiyor (bkz. [PLAN.md](PLAN.md)).
+**İlk kurulum (repo yeni klonlandıysa):** ADB ve scrcpy sunucusu repoda yok. Bu komut ikisini de `araclar.json`'daki sürümlerle indirir; ikisinin SHA-256 değerini ve ADB'nin Google imzasını doğrular. Capone'u derlemek için ayrıca Rust ve MSVC Build Tools gerekiyor (bkz. [PLAN.md](PLAN.md)).
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File .\telefon.ps1 Kurulum
@@ -196,6 +198,15 @@ Elle yapmak istersen: telefonu kabloyla bağla, bildirimden **"Dosya aktarımı"
 - Kameradaki "Eğlence" (Snapchat lensleri) ve AR modları yok.
 - Yazılım güncellemesi kapalı. Telefon internete bağlansa bile güncelleme almaz.
 - USB hata ayıklama açık kaldı. Bir daha bilgisayara bağlamayacaksan Ayarlar > Geliştirici seçenekleri'nden kapatabilirsin.
+
+## Sürümler ve CI
+
+[![CI](https://github.com/suleyman-kara/capone/actions/workflows/ci.yml/badge.svg)](https://github.com/suleyman-kara/capone/actions/workflows/ci.yml)
+
+- **Hazır exe:** [Releases](https://github.com/suleyman-kara/capone/releases) sayfasında `Capone.exe` (tek dosya, adb ve scrcpy sunucusu içinde), `SHA256SUMS.txt` ve platform-tools lisans dosyası var. İndirdikten sonra doğrulamak için: `Get-FileHash .\Capone.exe -Algorithm SHA256` ve çıkan değeri `SHA256SUMS.txt` ile karşılaştır. Exe imzasız olduğu için SmartScreen ilk açılışta uyarabilir.
+- **Araç sürümleri** tek yerde: [`araclar.json`](araclar.json) (adb ve scrcpy sunucusunun adresi ve SHA-256 değeri). `telefon.ps1 Kurulum` ve sürüm derlemesi bu dosyayı kullanır.
+- **CI** ([`ci.yml`](.github/workflows/ci.yml)): her push ve PR'da `cargo fmt --check`, `cargo clippy -D warnings`, `cargo test`. Ayrıca Google'ın en yeni kararlı platform-tools sürümünü ve scrcpy'nin son sürümünü kontrol eder; `araclar.json` geride kalırsa uyarı verir. Haftada bir (pazartesi) kendiliğinden de çalışır.
+- **Yeni sürüm çıkarmak:** `app/src-tauri/Cargo.toml` ve `app/src-tauri/tauri.conf.json` içindeki sürümü birlikte artır (bir test ikisinin aynı olduğunu denetler), commit et, sonra `git tag vX.Y.Z` ve `git push origin vX.Y.Z`. [`release.yml`](.github/workflows/release.yml) araçları indirip doğrular, exe'yi derler ve Release'i oluşturur. Etiket Cargo.toml sürümüyle aynı değilse durur. Actions sekmesinden elle çalıştırılırsa Release açmadan yalnızca deneme derlemesi yapar.
 
 ## Lisans
 
