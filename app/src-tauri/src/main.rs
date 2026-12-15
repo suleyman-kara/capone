@@ -413,3 +413,14 @@ fn main() {
             }
         });
 }
+
+#[cfg(test)]
+mod testler {
+    #[test]
+    fn surum_tek_kaynaktan() {
+        // Sürüm Cargo.toml'da; tauri.conf.json aynı değeri taşımalı (release.yml etiketle de karşılaştırır).
+        let conf: serde_json::Value =
+            serde_json::from_str(include_str!("../tauri.conf.json")).unwrap();
+        assert_eq!(conf["version"], env!("CARGO_PKG_VERSION"));
+    }
+}
