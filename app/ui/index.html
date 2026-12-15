@@ -223,7 +223,25 @@
       </div>
     </div>
     </section>
-    <section class="page" id="p-konsol"><div class="empty"><h2>Konsol</h2><p>Aşama 5'te: adb shell komut satırı ve uygulama günlüğü.</p></div></section>
+    <section class="page konsol" id="p-konsol">
+      <div class="terminal">
+        <div class="hazir" id="hazirKomutlar"></div>
+        <pre class="cikti" id="kCikti"><span class="k-not">Telefonda adb shell komutu çalıştırır. Yukarıdaki hazır komutları deneyebilir ya da aşağıya kendin yazabilirsin.
+↑ / ↓ ile önceki komutlar gelir. Sürekli akan komutları (logcat, top) Durdur ile kesebilirsin.
+</span></pre>
+        <form class="girdi" id="kForm">
+          <span class="istem">$</span>
+          <input id="kGirdi" autocomplete="off" spellcheck="false" placeholder="ör. dumpsys battery">
+          <button class="btn primary" id="kCalistir">Çalıştır</button>
+          <button class="btn danger" type="button" id="kDurdur" hidden>Durdur</button>
+        </form>
+        <div class="arac k-alt"><span class="alt-metin" id="kDurum"></span><span class="bosluk"></span><button class="link" id="kKopyala">Kopyala</button><button class="link" id="kTemizle">Temizle</button></div>
+      </div>
+      <aside class="gunluk">
+        <div class="bas"><h3>Günlük</h3><span class="bosluk"></span><button class="link" id="gKopyala">Kopyala</button><button class="link" id="gTemizle">Temizle</button></div>
+        <div class="g-liste" id="gListe"></div>
+      </aside>
+    </section>
   </div>
 </div>
 <div class="modal" id="modal" hidden>

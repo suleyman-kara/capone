@@ -191,3 +191,33 @@ kbd { font: 11px ui-monospace, Consolas, monospace; background: #22252a; border:
 .tk i { grid-column: 1 / -1; height: 3px; border-radius: 99px; background: var(--accent); opacity: .8; }
 .tuketim .bos-not { color: var(--muted); }
 .pill.devre_disi { background: #1b2a3d; color: #8cc4ff; }
+
+/* ---------------- Konsol */
+.page.konsol { padding: 0; overflow: hidden; }
+.page.konsol.active { display: grid; grid-template-columns: minmax(0, 1fr) 320px; grid-template-rows: minmax(0, 1fr); }
+.terminal { display: flex; flex-direction: column; gap: 10px; padding: 18px; min-height: 0; min-width: 0; }
+.hazir { display: flex; flex-wrap: wrap; gap: 6px; }
+.hazir .btn { padding: 4px 10px; font-size: 12px; border-radius: 99px; }
+.cikti { flex: 1; min-height: 0; overflow: auto; margin: 0; padding: 12px 14px; background: #0a0b0c; border: 1px solid var(--line);
+  border-radius: 12px; font: 12.5px/1.5 ui-monospace, "Cascadia Mono", Consolas, monospace; color: #d6d3cc;
+  white-space: pre-wrap; word-break: break-all; user-select: text; }
+.cikti .k-komut { color: var(--accent); font-weight: 600; }
+.cikti .k-not { color: var(--muted); }
+.cikti .k-son { color: var(--muted); font-style: italic; }
+.cikti .k-son.err { color: var(--bad); }
+.girdi { display: flex; align-items: center; gap: 8px; background: #0a0b0c; border: 1px solid var(--line2); border-radius: 10px; padding: 4px 4px 4px 12px; }
+.girdi:focus-within { border-color: #4a4f57; }
+.istem { color: var(--accent); font: 600 13px ui-monospace, Consolas, monospace; }
+.girdi input { flex: 1; min-width: 0; background: none; border: 0; outline: 0; color: var(--text); font: 13px ui-monospace, "Cascadia Mono", Consolas, monospace; padding: 6px 0; }
+.girdi .btn { padding: 6px 14px; }
+.k-alt { gap: 14px; min-height: 18px; }
+.gunluk { border-left: 1px solid var(--line); padding: 18px 14px; display: flex; flex-direction: column; min-height: 0; }
+.g-liste { flex: 1; min-height: 0; overflow: auto; display: flex; flex-direction: column; gap: 1px; font-size: 12.5px; user-select: text; }
+.g-satir { display: grid; grid-template-columns: 58px minmax(0, 1fr); gap: 8px; padding: 4px 6px; border-radius: 6px; }
+.g-satir:hover { background: #1b1d21; }
+.g-satir time { color: var(--muted); font: 11.5px ui-monospace, Consolas, monospace; padding-top: 1px; }
+.g-satir span { word-break: break-word; white-space: pre-wrap; }
+.g-satir.uyari span { color: var(--warn); }
+.g-satir.hata span { color: var(--bad); }
+.g-bos { color: var(--muted); padding: 6px; }
+.gunluk h3 { font-size: 11px; text-transform: uppercase; letter-spacing: .1em; color: var(--muted); font-weight: 600; }

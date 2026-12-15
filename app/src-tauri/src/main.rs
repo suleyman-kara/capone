@@ -6,6 +6,7 @@ mod adb;
 mod bakim;
 mod device;
 mod kayitlar;
+mod konsol;
 mod scrcpy;
 mod wifi;
 
@@ -25,6 +26,7 @@ struct Uygulama {
     jar: Option<PathBuf>,
     aktarim: kayitlar::Aktarim,
     kayit_kok: PathBuf,
+    konsol: konsol::Konsol,
 }
 
 impl Uygulama {
@@ -264,6 +266,19 @@ async fn yeniden_baslat(u: State<'_, Uygulama>) -> Result<(), String> {
     adb.calistir(Some(&c.seri), &["reboot"], Duration::from_secs(20)).await.map(|_| ())
 }
 
+// ------------------------------------------------------------------ konsol
+
+#[tauri::command]
+async fn konsol_calistir(u: State<'_, Uygulama>, komut: String, kanal: Channel<String>) -> Result<konsol::Bitis, String> {
+    let c = u.secili()?;
+    u.konsol.calistir(u.adb()?, &c.seri, &komut, kanal).await
+}
+
+#[tauri::command]
+fn konsol_durdur(u: State<'_, Uygulama>) {
+    u.konsol.durdur();
+}
+
 fn main() {
     tauri::Builder::default()
         .setup(|app| {
@@ -282,6 +297,7 @@ fn main() {
                 jar,
                 aktarim: kayitlar::Aktarim::default(),
                 kayit_kok: kayitlar::kok_klasor(),
+                konsol: konsol::Konsol::default(),
             });
             Ok(())
         })
@@ -310,7 +326,9 @@ fn main() {
             ana_ekrani_sifirla,
             pil_raporu,
             pil_sifirla,
-            yeniden_baslat
+            yeniden_baslat,
+            konsol_calistir,
+            konsol_durdur
         ])
         .build(tauri::generate_context!())
         .expect("uygulama başlatılamadı")
@@ -321,6 +339,7 @@ fn main() {
                     tauri::async_runtime::block_on(u.yayin.durdur(adb));
                 }
                 u.aktarim.iptal_et();
+                u.konsol.durdur();
                 u.izleyici.durdur();
             }
         });

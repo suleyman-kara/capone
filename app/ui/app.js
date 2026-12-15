@@ -1,5 +1,5 @@
 'use strict';
-const { invoke, Channel } = window.__TAURI__.core;
+const { invoke: tauriInvoke, Channel } = window.__TAURI__.core;
 const { listen } = window.__TAURI__.event;
 const $ = (id) => document.getElementById(id);
 
@@ -31,8 +31,63 @@ function sicaklikSinifi(t) { return t >= 43 ? 'bad' : t >= 40 ? 'warn' : 'ok'; }
 function evetHayir(v, evet = 'Açık', hayir = 'Kapalı') { return v ? evet : hayir; }
 function mesaj(t, hata) { const m = $('msg'); m.textContent = t || ''; m.classList.toggle('err', !!hata); }
 
+// ------------------------------------------------------------- günlük
+// Her komut çağrısı ve hatası buraya düşer (Konsol sekmesinin sağında görünür).
+const gunlukler = [];
+const SESSIZ = new Set(['bilgi', 'cihazlar', 'telefon_durumu', 'dokun', 'tus', 'kayit_listesi', 'bakim_durumu', 'pil_raporu',
+  'klasor_ac', 'aktarim_iptal', 'konsol_calistir', 'konsol_durdur']);
+const KOMUT_AD = {
+  yayin_baslat: () => 'Canlı görüntü başladı',
+  yayin_durdur: () => 'Canlı görüntü durdu',
+  ekran_gucu: (a) => (a.acik ? 'Telefon ekranı açıldı' : 'Telefon ekranı kapatıldı'),
+  kamera_ac: (a) => (a.kip === 'video' ? 'Kamera video modunda açıldı' : 'Kamera fotoğraf modunda açıldı'),
+  kayit_aktar: (a, r) => r ? (r.iptal ? 'Aktarım iptal edildi' : `Aktarım bitti: ${r.kopyalanan} dosya kopyalandı`) + (r.silinen ? `, ${r.silinen} telefondan silindi` : '') : 'Aktarım',
+  kayit_sil: (a, r) => r ? `${r.silinen} kayıt telefondan silindi` : 'Kayıt silme',
+  wifi_hazirla: (a, r) => r ? (r.durum === 'baglandi' ? `Wi-Fi'ye geçildi (${r.adres})` : 'Wi-Fi: telefon bir ağa bağlı değil') : "Wi-Fi'ye geçiş",
+  wifi_baglan: (a) => `Wi-Fi ile bağlanıldı (${a.adres})`,
+  wifi_kapat: () => "Wi-Fi kapatıldı, USB'ye dönüldü",
+  wifi_ayarlari: () => "Telefonun Wi-Fi ayarları açıldı",
+  paket_islem: (a, r) => (a.kaldir ? 'Paket kaldırma' : 'Paket geri yükleme') + (r ? `: ${r.basarili} başarılı` + (r.devre_disi.length ? `, ${r.devre_disi.length} devre dışı` : '') + (r.hatalar.length ? `, ${r.hatalar.length} hata` : '') : ''),
+  ayarlari_uygula: (a) => (a.temiz ? 'Kamera ayarları uygulandı' : 'Ayarlar varsayılana döndü'),
+  ana_ekrani_sifirla: () => 'Ana ekran sıfırlandı',
+  pil_sifirla: () => 'Pil istatistikleri sıfırlandı',
+  yeniden_baslat: () => 'Telefon yeniden başlatılıyor',
+};
+const komutAdi = (cmd, a, r) => { try { return KOMUT_AD[cmd] ? KOMUT_AD[cmd](a || {}, r) : cmd; } catch { return cmd; } };
+
+async function invoke(cmd, args) {
+  try {
+    const r = await tauriInvoke(cmd, args);
+    if (!SESSIZ.has(cmd)) gunluk('bilgi', komutAdi(cmd, args, r));
+    return r;
+  } catch (e) {
+    if (cmd !== 'telefon_durumu') gunluk('hata', `${komutAdi(cmd, args)}: ${e}`);
+    throw e;
+  }
+}
+
+function gunluk(seviye, metin) {
+  const g = { zaman: new Date(), seviye, metin: String(metin) };
+  gunlukler.push(g);
+  if (gunlukler.length > 500) gunlukler.shift();
+  const l = document.getElementById('gListe');
+  if (!l) return;
+  l.querySelector('.g-bos')?.remove();
+  const altta = l.scrollHeight - l.scrollTop - l.clientHeight < 30;
+  l.append(gunlukSatiri(g));
+  while (l.childElementCount > 500) l.firstElementChild.remove();
+  if (altta) l.scrollTop = l.scrollHeight;
+}
+function gunlukSatiri(g) {
+  const d = document.createElement('div'); d.className = 'g-satir ' + g.seviye;
+  const t = document.createElement('time'); t.textContent = g.zaman.toLocaleTimeString('tr-TR');
+  const s = document.createElement('span'); s.textContent = g.metin;
+  d.append(t, s); return d;
+}
+
 // ------------------------------------------------------------- bağlantı ve durum
 let cihazListesi = [];
+let sonBaglanti = null;
 let durumZamanlayici = null;
 const hazirMi = () => cihazListesi.some((c) => c.durum === 'device');
 
@@ -46,6 +101,7 @@ function baglantiGoster() {
   else if (cihazListesi.length) { sinif = 'warn'; metin = 'Bağlanıyor (' + cihazListesi[0].durum + ')'; }
   else { sinif = 'bad'; metin = 'Telefon bağlı değil'; }
   el.className = 'chip ' + sinif;
+  if (metin !== sonBaglanti) { gunluk(sinif === 'bad' ? 'uyari' : 'bilgi', metin); sonBaglanti = metin; }
   el.innerHTML = '<i class="dot"></i><span></span>';
   el.querySelector('span').textContent = metin;
 
@@ -71,6 +127,7 @@ function baglantiGoster() {
   clearTimeout(durumZamanlayici);
   if (hazir.length) durumYenile();
   wifiGuncelle();
+  if (typeof konsolGuncelle === 'function') konsolGuncelle();
 }
 
 async function durumYenile() {
@@ -687,6 +744,102 @@ function bakimAc() {
   if (!hazirMi() || bakimYuklendi || bakimMesgul) return;
   bakimIs(async () => { await bakimYenile(); await pilRaporu(); });
 }
+
+// ------------------------------------------------------------- konsol
+const HAZIR = [
+  ['Batarya', 'dumpsys battery'],
+  ['Sıcaklıklar', 'dumpsys thermalservice | grep -A12 "Current temperatures"'],
+  ['Depolama', 'df -h /data /sdcard'],
+  ['Son kayıtlar', 'ls -lt /sdcard/DCIM/Camera | head -15'],
+  ['Ön plandaki uygulama', 'dumpsys activity activities | grep -m1 ResumedActivity'],
+  ['En çok CPU', 'top -b -n 1 -m 12'],
+  ['Bellek', 'cat /proc/meminfo | head -6'],
+  ['Çökmeler', 'logcat -d -b crash | tail -40'],
+  ['Canlı log', 'logcat -v time -T 30'],
+  ['Sürüm', 'getprop ro.build.display.id'],
+];
+const TEHLIKELI = /(^|[;&|]\s*)(rm|reboot|wipe|dd|mkfs|format|kill|am\s+force-stop)\b|pm\s+(uninstall|clear|disable|hide|suspend)|settings\s+(put|delete)|svc\s+(wifi|data|bluetooth|power)|cmd\s+connectivity/;
+let konsolCalisiyor = false;
+let gecmis = ayar.al('konsolGecmis', []), gecmisNo = -1;
+const kc = $('kCikti');
+
+function konsolGuncelle() {
+  const hazir = hazirMi();
+  $('kGirdi').disabled = $('kCalistir').disabled = !hazir || konsolCalisiyor;
+  $('kCalistir').hidden = konsolCalisiyor; $('kDurdur').hidden = !konsolCalisiyor;
+  document.querySelectorAll('#hazirKomutlar .btn').forEach((b) => { b.disabled = !hazir || konsolCalisiyor; });
+  if (!hazir) $('kDurum').textContent = 'Telefon bağlı değil';
+  else if ($('kDurum').textContent === 'Telefon bağlı değil') $('kDurum').textContent = '';
+}
+function ciktiyaEkle(metin, sinif) {
+  const altta = kc.scrollHeight - kc.scrollTop - kc.clientHeight < 40;
+  if (sinif) { const s = document.createElement('span'); s.className = sinif; s.textContent = metin; kc.append(s); }
+  else kc.append(document.createTextNode(metin));
+  // çok uzarsa baştan kırp
+  while (kc.childNodes.length > 4000) kc.firstChild.remove();
+  if (altta) kc.scrollTop = kc.scrollHeight;
+}
+
+async function konsolCalistir(komut) {
+  komut = komut.trim();
+  if (!komut || konsolCalisiyor || !hazirMi()) return;
+  if (TEHLIKELI.test(komut)) {
+    const ok = await onayla('Bu komut telefonu değiştirebilir', `$ ${komut}\n\nSilme, kaldırma, ayar değiştirme ya da yeniden başlatma içeriyor. Yine de çalıştırılsın mı?`, 'Çalıştır');
+    if (!ok) return;
+  }
+  gecmis = [komut, ...gecmis.filter((g) => g !== komut)].slice(0, 50); ayar.koy('konsolGecmis', gecmis); gecmisNo = -1;
+  $('kGirdi').value = '';
+  konsolCalisiyor = true; konsolGuncelle();
+  $('kDurum').textContent = 'Çalışıyor…';
+  ciktiyaEkle(`$ ${komut}\n`, 'k-komut');
+  kc.scrollTop = kc.scrollHeight;
+  let sonKarakter = '\n';
+  const kanal = new Channel();
+  kanal.onmessage = (t) => { if (t) { ciktiyaEkle(t); sonKarakter = t.slice(-1); } };
+  try {
+    const b = await invoke('konsol_calistir', { komut, kanal });
+    if (sonKarakter !== '\n') ciktiyaEkle('\n');
+    const sure = b.sure_ms >= 1000 ? (b.sure_ms / 1000).toFixed(1) + ' sn' : b.sure_ms + ' ms';
+    const metin = b.neden === 'durduruldu' ? `durduruldu · ${sure}` : b.neden === 'sinir' ? `çıktı 2 MB'ı aştı, durduruldu · ${sure}` : `çıkış kodu ${b.kod ?? '?'} · ${sure}`;
+    ciktiyaEkle(metin + '\n\n', 'k-son' + (b.kod && b.kod !== 0 ? ' err' : ''));
+    $('kDurum').textContent = metin;
+    gunluk(b.kod && b.kod !== 0 ? 'uyari' : 'bilgi', `Konsol: ${komut} (${metin})`);
+  } catch (e) {
+    ciktiyaEkle(String(e) + '\n\n', 'k-son err');
+    $('kDurum').textContent = '';
+  }
+  konsolCalisiyor = false; konsolGuncelle();
+  $('kGirdi').focus();
+}
+
+for (const [ad, komut] of HAZIR) {
+  const b = document.createElement('button'); b.className = 'btn'; b.type = 'button'; b.textContent = ad; b.title = komut;
+  b.onclick = () => konsolCalistir(komut);
+  $('hazirKomutlar').append(b);
+}
+$('kForm').onsubmit = (e) => { e.preventDefault(); konsolCalistir($('kGirdi').value); };
+$('kDurdur').onclick = () => tauriInvoke('konsol_durdur');
+$('kGirdi').addEventListener('keydown', (e) => {
+  if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
+    if (!gecmis.length) return;
+    e.preventDefault();
+    gecmisNo = Math.max(-1, Math.min(gecmis.length - 1, gecmisNo + (e.key === 'ArrowUp' ? 1 : -1)));
+    $('kGirdi').value = gecmisNo < 0 ? '' : gecmis[gecmisNo];
+  } else if (e.key === 'c' && e.ctrlKey && konsolCalisiyor && !$('kGirdi').selectionEnd) {
+    tauriInvoke('konsol_durdur');
+  }
+});
+$('kTemizle').onclick = () => { kc.textContent = ''; $('kDurum').textContent = ''; };
+$('kKopyala').onclick = () => navigator.clipboard.writeText(kc.innerText).then(() => { $('kDurum').textContent = 'Çıktı panoya kopyalandı'; });
+$('gTemizle').onclick = () => { gunlukler.length = 0; $('gListe').textContent = ''; };
+$('gKopyala').onclick = () => navigator.clipboard.writeText(gunlukler.map((g) => `${g.zaman.toLocaleTimeString('tr-TR')}  ${g.metin}`).join('\n'));
+{
+  // sayfa açılmadan önce yazılan günlükleri göster
+  const l = $('gListe');
+  if (!gunlukler.length) { const d = document.createElement('div'); d.className = 'g-bos'; d.textContent = 'Henüz bir şey olmadı.'; l.append(d); }
+  for (const g of gunlukler) l.append(gunlukSatiri(g));
+}
+konsolGuncelle();
 
 // ------------------------------------------------------------- başlangıç
 (async () => {

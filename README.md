@@ -88,7 +88,7 @@ powershell -ExecutionPolicy Bypass -File .\telefon.ps1 Capone
 ```
 Derlenmiş sürüm varsa onu açar, yoksa derleyip açar (Rust ve MSVC Build Tools gerekli).
 
-**Şu an çalışanlar (aşama 0–4 ve Wi-Fi):**
+**Şu an çalışanlar (aşama 0–5 ve Wi-Fi):**
 
 | Özellik | Açıklama |
 |---|---|
@@ -105,8 +105,10 @@ Derlenmiş sürüm varsa onu açar, yoksa derleyip açar (Rust ve MSVC Build Too
 | Bakım: temizlik | 132 paketlik liste (`paketler.json`) gruplar halinde; her paketin durumu (kaldırıldı / devre dışı / yüklü / bu telefonda yok), paket, grup ya da hepsi için Kaldır / Geri yükle. Samsung'un kaldırmaya izin vermediği korumalı paketler (ör. oyun optimizasyon servisi) devre dışı bırakılır |
 | Bakım: ayarlar | Pil ayarlarının şu anki hali ile kamera ve varsayılan değerleri yan yana; **Kamera ayarlarını uygula**, **Varsayılana dön**, **Ana ekranı sıfırla**, **Telefonu yeniden başlat** (hepsi onaylı) |
 | Bakım: pil | Pil sağlığı, voltaj, kapasite; son sıfırlamadan beri pilde geçen süre, harcanan mAh ve en çok harcayanlar; **Pil testini başlat** (PilTesti/PilRaporu'nun karşılığı) |
+| Konsol | Telefonda `adb shell` komutu çalıştırır, çıktı canlı akar; hazır komutlar (batarya, sıcaklıklar, depolama, son kayıtlar, CPU, çökmeler, canlı log…), ↑/↓ ile geçmiş, **Durdur** (`Ctrl+C`). Silme/kaldırma/ayar değiştiren komutlar onay ister |
+| Günlük | Uygulamanın yaptığı her işlem ve hata saatiyle (Konsol sekmesinin sağında) |
 
-Sıradakiler: Konsol, stand ekleri, tek `.exe` paketi.
+Sıradakiler: stand ekleri, tek `.exe` paketi.
 
 Arka planda açık kaynaklı [scrcpy](https://github.com/Genymobile/scrcpy) v5.1'in sunucu dosyası kullanılıyor (`app/src-tauri/resources/scrcpy-server`, SHA-256 `7adb82c9…1739`). Telefona hiçbir uygulama yüklenmiyor; yayın sırasında geçici olarak çalışıp kapanıyor, uygulama kapanınca tünelleri de temizleniyor.
 
