@@ -1,3 +1,5 @@
+**Türkçe** · [English](README.en.md)
+
 # Kamera Telefonu: Galaxy A42 5G
 
 Bu telefon internete hiç bağlanmadan sıfırdan kuruldu ve yalnızca kamera olarak kullanılmak üzere USB (ADB) üzerinden temizlendi.
@@ -120,6 +122,7 @@ Repo kökünde yaklaşık 16 MB'lık `Capone.exe` oluşur. adb ve scrcpy sunucus
 | Kalan kayıt süresi | Boş alan ve son videonun boyutuna göre "≈ 22 sa video" tahmini (üst çubuk ve Bakım → Telefon) |
 | Uyarılar | 40 °C'de sarı "ısınıyor", 43 °C'de kırmızı alarm bandı ve görev çubuğunda yanıp sönme; kayıt sürerken 1 saatten az yer kalınca uyarı, 10 dakikadan az kalınca alarm |
 | Son 12 saat | Bakım sekmesinde batarya ve sıcaklık grafikleri (Capone açıkken dakikada bir ölçülür, üzerine gelince değer görünür) |
+| Dil | Türkçe ve İngilizce. İlk açılışta Windows diline göre seçilir (Türkçe değilse İngilizce); üst şeridin sağındaki TR/EN düğmesiyle değişir, seçim hatırlanır |
 
 Planın bütün aşamaları (0–7) bitti.
 
