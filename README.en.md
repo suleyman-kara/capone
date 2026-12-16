@@ -2,64 +2,64 @@
 
 # Capone
 
-Capone is a small Windows app that turns an old Android phone on a stand into a camera you control from your PC. It talks to the phone over USB or Wi-Fi with ADB: you see the phone's screen live, take photos and start or stop recordings, copy recordings to the PC safely, and keep the phone in "camera mode" (no apps, no network, low battery drain).
+Control an Android phone on a stand from Windows. Frame your shot over USB or Wi-Fi, press the space bar to start recording, and copy new photos and videos to your PC.
 
-It was built for a Samsung Galaxy A42 5G (SM-A426B) used only as a camera, but most of it works with any Android phone that has USB debugging on. Nothing is installed on the phone.
+**[Download Capone.exe](https://github.com/suleyman-kara/capone/releases/latest)** · [Galaxy A42 maintenance notes](BAKIM.en.md) · [MIT license](LICENSE)
 
 [![CI](https://github.com/suleyman-kara/capone/actions/workflows/ci.yml/badge.svg)](https://github.com/suleyman-kara/capone/actions/workflows/ci.yml)
 
-## Features
+## Make your first recording
 
-| | |
-|---|---|
-| Connection | Detects the phone the moment it's plugged in or unplugged, and recovers on its own if adb stops |
-| Status bar | Connection, battery, temperature (yellow at 40 °C, red at 43 °C), free space and estimated recording time left |
-| Live view | The phone's screen at 30 fps with low latency, or 15 fps in battery saver mode. Clicking the picture taps the phone |
-| Separate window | Opens the phone screen in its own borderless window that keeps the phone's aspect ratio and can stay on top |
-| Camera controls | Photo mode, video mode, **shoot / start-stop recording** (`Space`), back (`Esc`), home, wake |
-| Recordings | Photos and videos on the phone, grouped by day, showing which ones are already on the PC. **Copy new files to PC** shows progress, speed and time left, and can be cancelled |
-| Safe delete | Deletes from the phone only after the PC copy's size is checked again right before deleting, and always asks first |
-| Wi-Fi | **Switch to Wi-Fi** while on USB, then unplug the cable. **Turn off Wi-Fi** goes back to USB |
-| Maintenance: cleanup | A list of 132 packages ([`paketler.json`](paketler.json)) in groups, each removed for the current user only and restorable at any time |
-| Maintenance: settings | Current power settings next to camera and default values. **Apply camera settings**, **Restore defaults**, **Reset home screen**, **Restart phone** |
-| Maintenance: battery | Battery health, voltage, capacity, time on battery, mAh used and top consumers, plus a battery test |
-| Charts | Battery and temperature for the last 12 hours, measured once a minute while Capone is open |
-| Alerts | A warning band when the phone heats up or recording space runs low, with an alarm and a taskbar flash at critical levels |
-| Console | Runs `adb shell` commands with live output, presets and history. Commands that delete or change settings ask first |
-| Language | Turkish and English. Picked from the Windows language on first launch; switch any time with the TR/EN button in the top bar |
+You'll need Windows 10 or 11 with WebView2 and a USB data cable. The portable executable includes ADB and the [scrcpy](https://github.com/Genymobile/scrcpy) server. You can start recording without installing an app on the phone or removing any packages.
 
-The live view uses the server part of the open-source [scrcpy](https://github.com/Genymobile/scrcpy) project. It runs on the phone only while streaming and is cleaned up afterwards.
-
-## Download
-
-1. Get `Capone.exe` and `SHA256SUMS.txt` from the [Releases](https://github.com/suleyman-kara/capone/releases) page.
-2. Check the file in PowerShell and compare the result with the line for `Capone.exe` in `SHA256SUMS.txt`:
+1. Download `Capone.exe` and `SHA256SUMS.txt` from the [latest release](https://github.com/suleyman-kara/capone/releases/latest). The executable is unsigned, so SmartScreen may show a warning. Open PowerShell in your download folder and compare the result below with the `Capone.exe` entry in `SHA256SUMS.txt`. If they differ, don't run the file.
 
    ```powershell
    Get-FileHash .\Capone.exe -Algorithm SHA256
    ```
 
-3. Run it. adb and the scrcpy server are built in and unpacked to `%LOCALAPPDATA%\Capone\araclar\` on first launch. You only need Windows 10/11 with WebView2 (already there on current Windows).
+2. On the phone, enable **Developer options → USB debugging**. Connect the cable, unlock the phone and authorize your PC.
+3. Run `Capone.exe`. In **Live**, select **Video mode**. Check that the camera switched to video. Press `Space` to start recording and again to stop. `Esc` goes back.
+4. Choose **Recordings → Copy new files to PC**. Capone copies files from `DCIM/Camera` into daily folders under `%USERPROFILE%\Videos\Capone`. When run from the repository, it uses `Kayitlar\` instead.
 
-The exe isn't code-signed, so SmartScreen may say "Windows protected your PC" the first time. Choose **More info → Run anyway**.
+**For wireless shooting**, connect the PC and phone to the same local network. With USB still connected, choose **Live → Switch to Wi-Fi**. Unplug the cable once connected. After restarting the phone, reconnect over USB once.
 
-On the phone, turn on **Developer options → USB debugging**, connect the cable and allow the PC when the phone asks. Recordings are copied to `%USERPROFILE%\Videos\Capone\`, in one folder per day.
+## During a shoot
+
+| Tab | What you can do |
+|---|---|
+| **Live** | Click the preview to tap the phone. Move the preview to a separate window that can stay on top. Choose 30 fps or 15 fps to save power. Turn off the phone display while streaming. |
+| **Recordings** | See which files are on the PC, copy a selection or cancel a transfer. Before deleting from the phone, Capone asks for confirmation and checks the size of the PC copy again. |
+| **Maintenance** | Check battery health, estimated recording time left and 12-hour battery and temperature charts. Compare current power settings with camera and default values. |
+| **Console** | Run presets or your own `adb shell` commands. View live output, command history and the application log. |
+
+The timer also tracks recordings started on the phone. Battery temperature warnings turn yellow at 40 °C and red at 43 °C. While recording, Capone warns when estimated recording time left drops below an hour and raises an alarm below ten minutes.
+
+Use **TR/EN** in the top bar to switch languages. Capone remembers your choice.
+
+## Phone compatibility
+
+**If you use v0.1.0** — This release lacks the model check and uses a fixed tap position for video. Avoid package cleanup on any phone other than the SM-A426B.
+
+Capone was built for a **Samsung Galaxy A42 5G (SM-A426B)** running Android 12. The video button scales a portrait tap position to the screen resolution. If your camera layout differs, click the video tab in the live preview.
+
+> **Package cleanup is optional.** In Maintenance, package removal and restoration are available only on the SM-A426B. The list includes the Google Play Store and Google Play services. See the [device-specific notes and PowerShell commands](BAKIM.en.md).
 
 ## Building from source
 
-You need Rust (MSVC toolchain) and the Visual Studio C++ Build Tools. From the repo root in PowerShell:
+Install Rust (MSVC toolchain) and Visual Studio C++ Build Tools on Windows. Run these commands from the repository root.
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File .\telefon.ps1 Kurulum
 powershell -ExecutionPolicy Bypass -File .\telefon.ps1 Paketle
 ```
 
-`Kurulum` downloads adb and the scrcpy server at the versions pinned in [`araclar.json`](araclar.json) and checks their SHA-256 hashes and adb's Google signature. `Paketle` builds a single `Capone.exe` in the repo root. The app itself lives in [`app/`](app/) (Tauri 2 + Rust, with a plain HTML/JS interface).
+`Kurulum` downloads the versions pinned in [araclar.json](araclar.json) and verifies the SHA-256 hashes and Google's signature on ADB. `Paketle` creates `Capone.exe` in the repository root. On first launch, the tools are extracted to `%LOCALAPPDATA%\Capone\araclar`.
 
-CI runs `cargo fmt --check`, `cargo clippy -D warnings` and `cargo test` on every push, and warns when a newer platform-tools or scrcpy release is out. Tagged versions (`v*`) are built and published by [`release.yml`](.github/workflows/release.yml).
+The [Tauri 2 and Rust app](app/src-tauri/) embeds the [HTML, CSS and JavaScript interface](app/ui/). Run `cargo build` in `app/src-tauri` after UI changes. The [development plan](PLAN.md) covers the project stages in Turkish.
 
-The phone setup notes and the `telefon.ps1` command reference are in the [Turkish README](README.md).
+[CI](.github/workflows/ci.yml) checks formatting, Clippy warnings, tests and tool versions. To release, match the versions in `Cargo.toml` and `tauri.conf.json`. Pushing a matching `vX.Y.Z` tag triggers the [release workflow](.github/workflows/release.yml) to publish the executable, checksums and platform-tools notice.
 
 ## License
 
-Capone and the scripts in this repo are released under the [MIT License](LICENSE). For the licenses of adb and the scrcpy server bundled in `Capone.exe`, see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+Capone and the scripts are available under the [MIT License](LICENSE). See [third-party notices](THIRD_PARTY_NOTICES.md) for the bundled tools.
