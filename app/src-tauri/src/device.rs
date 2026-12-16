@@ -130,6 +130,12 @@ pub fn video_hizi(son: &str, fark: i64) -> Option<f64> {
     (sure >= 30 && boyut > 0.0).then(|| boyut / sure as f64)
 }
 
+/// `wifi_on` / `bluetooth_on` değeri açık mı? 1 = açık, 2 = uçak modunda açık;
+/// 0 = kapalı, 3 = uçak modu yüzünden kapalı.
+pub fn radyo_acik(v: &str) -> bool {
+    matches!(v.trim(), "1" | "2")
+}
+
 pub fn ayristir(seri: &str, wifi: bool, metin: &str) -> TelefonDurumu {
     let mut d = TelefonDurumu {
         seri: seri.to_string(),
@@ -158,7 +164,7 @@ pub fn ayristir(seri: &str, wifi: bool, metin: &str) -> TelefonDurumu {
             // BatteryManager.BATTERY_STATUS_CHARGING = 2, FULL = 5
             "durum" => d.batarya.sarj_oluyor = matches!(v.trim(), "2" | "5"),
             "koruma" => d.batarya.koruma = v.trim() == "1",
-            "wifi" => d.wifi_acik = v.trim() == "1",
+            "wifi" => d.wifi_acik = radyo_acik(v),
             "ucak" => d.ucak_modu = v.trim() == "1",
             "ip" => d.ip = dolu(v),
             "bos" => d.bos_alan = dolu(v),
@@ -207,6 +213,14 @@ mod testler {
         assert_eq!(d.ekran_acik, Some(false));
         assert_eq!(d.baglanti, "usb");
         assert_eq!(d.kayit, Kayit::default());
+    }
+
+    #[test]
+    fn ucak_modunda_wifi() {
+        assert!(radyo_acik("1") && radyo_acik("2\n"));
+        assert!(!radyo_acik("0") && !radyo_acik("3") && !radyo_acik("null"));
+        let d = ayristir("x", true, "wifi=2\nucak=1\n");
+        assert!(d.wifi_acik && d.ucak_modu);
     }
 
     fn z(s: &str) -> NaiveDateTime {

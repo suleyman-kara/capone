@@ -169,8 +169,8 @@ pub async fn durum(adb: &Adb, seri: &str) -> Result<Durum, String> {
             .collect(),
         ozel: Ozel {
             ucak: evet(degerler.get("ucak"), "1"),
-            wifi: evet(degerler.get("wifi"), "1"),
-            bluetooth: evet(degerler.get("bt"), "1"),
+            wifi: degerler.get("wifi").map(|v| crate::device::radyo_acik(v)),
+            bluetooth: degerler.get("bt").map(|v| crate::device::radyo_acik(v)),
             gece: evet(degerler.get("gece"), "yes"),
             kamera_konum: evet(degerler.get("konum"), "true"),
         },
