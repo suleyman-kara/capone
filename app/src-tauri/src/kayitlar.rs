@@ -194,8 +194,9 @@ pub async fn listele(adb: &Adb, seri: &str, kok: &Path) -> Result<Vec<Kayit>, St
 /// Telefondaki dosyayı siler ve galeri veritabanından kaldırır.
 async fn telefondan_sil(adb: &Adb, seri: &str, ad: &str) -> Result<(), String> {
     if !guvenli_ad(ad) {
-        return Err(format!(
-            "{ad}: dosya adı beklenmedik karakterler içeriyor, silinmedi"
+        return Err(metin!(
+            "{ad}: dosya adı beklenmedik karakterler içeriyor, silinmedi",
+            "{ad}: the file name has unexpected characters, not deleted"
         ));
     }
     let yol = format!("{KAYNAK}/{ad}");
@@ -239,7 +240,10 @@ impl Aktarim {
         sil: bool,
     ) -> Result<Sonuc, String> {
         if self.calisiyor.swap(true, Ordering::SeqCst) {
-            return Err("Bir aktarım zaten sürüyor".into());
+            return Err(metin!(
+                "Bir aktarım zaten sürüyor",
+                "A transfer is already running"
+            ));
         }
         let _bayrak = Bayrak(&self.calisiyor);
         self.iptal.store(false, Ordering::SeqCst);
@@ -255,10 +259,10 @@ impl Aktarim {
         let toplam_boyut: u64 = kopyalanacak.iter().map(|k| k.boyut).sum();
         if let Some(bos) = disk_bos(kok) {
             if bos < toplam_boyut + 512 * 1024 * 1024 {
-                return Err(format!(
-                    "PC'de yer yetmiyor: {} gerekli, {} boş",
-                    insan(toplam_boyut + 512 * 1024 * 1024),
-                    insan(bos)
+                let (gerekli, bos) = (insan(toplam_boyut + 512 * 1024 * 1024), insan(bos));
+                return Err(metin!(
+                    "PC'de yer yetmiyor: {gerekli} gerekli, {bos} boş",
+                    "Not enough space on the PC: {gerekli} needed, {bos} free"
                 ));
             }
         }
@@ -309,7 +313,13 @@ impl Aktarim {
             if sil && boyut_tutuyor(&hedef, k.boyut) {
                 match telefondan_sil(adb, seri, &k.ad).await {
                     Ok(()) => sonuc.silinen += 1,
-                    Err(e) => sonuc.hatalar.push(format!("{}: silinemedi: {e}", k.ad)),
+                    Err(e) => {
+                        let ad = &k.ad;
+                        sonuc.hatalar.push(metin!(
+                            "{ad}: silinemedi: {e}",
+                            "{ad}: couldn't delete: {e}"
+                        ))
+                    }
                 }
             }
         }
@@ -334,8 +344,11 @@ impl Aktarim {
         toplam_boyut: u64,
         basla: Instant,
     ) -> Result<bool, String> {
-        let klasor = hedef.parent().ok_or("hedef klasör yok")?;
-        std::fs::create_dir_all(klasor).map_err(|e| format!("klasör açılamadı: {e}"))?;
+        let klasor = hedef
+            .parent()
+            .ok_or_else(|| metin!("hedef klasör yok", "no target folder"))?;
+        std::fs::create_dir_all(klasor)
+            .map_err(|e| metin!("klasör açılamadı: {e}", "couldn't create the folder: {e}"))?;
         let parca = PathBuf::from(format!("{}.part", hedef.display()));
         let _ = std::fs::remove_file(&parca);
 
@@ -345,7 +358,9 @@ impl Aktarim {
             .stdout(Stdio::null())
             .stderr(Stdio::piped())
             .kill_on_drop(true);
-        let mut cocuk = c.spawn().map_err(|e| format!("adb çalıştırılamadı: {e}"))?;
+        let mut cocuk = c
+            .spawn()
+            .map_err(|e| metin!("adb çalıştırılamadı: {e}", "couldn't run adb: {e}"))?;
         let mut stderr = cocuk.stderr.take();
         let ilerleme = |bayt: u64| {
             let gecen = basla.elapsed().as_secs_f64().max(0.001);
@@ -384,14 +399,22 @@ impl Aktarim {
                 let _ = s.read_to_string(&mut hata).await;
             }
             let _ = std::fs::remove_file(&parca);
-            return Err(format!("adb pull başarısız: {}", hata.trim()));
+            let hata = hata.trim();
+            return Err(metin!(
+                "adb pull başarısız: {hata}",
+                "adb pull failed: {hata}"
+            ));
         }
         if !boyut_tutuyor(&parca, k.boyut) {
             let _ = std::fs::remove_file(&parca);
-            return Err("kopyanın boyutu tutmadı".into());
+            return Err(metin!(
+                "kopyanın boyutu tutmadı",
+                "the copy's size doesn't match"
+            ));
         }
         let _ = std::fs::remove_file(hedef); // varsa eksik/bozuk eski kopya
-        std::fs::rename(&parca, hedef).map_err(|e| format!("yeniden adlandırılamadı: {e}"))?;
+        std::fs::rename(&parca, hedef)
+            .map_err(|e| metin!("yeniden adlandırılamadı: {e}", "couldn't rename: {e}"))?;
         ilerleme(k.boyut);
         Ok(true)
     }
@@ -412,9 +435,10 @@ pub async fn aktarilanlari_sil(
             continue;
         };
         if !boyut_tutuyor(&yerel_yol(kok, k), k.boyut) {
-            sonuc
-                .hatalar
-                .push(format!("{ad}: PC'de doğrulanmış kopyası yok, silinmedi"));
+            sonuc.hatalar.push(metin!(
+                "{ad}: PC'de doğrulanmış kopyası yok, silinmedi",
+                "{ad}: no verified copy on the PC, not deleted"
+            ));
             continue;
         }
         match telefondan_sil(adb, seri, ad).await {

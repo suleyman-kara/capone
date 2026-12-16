@@ -45,7 +45,10 @@ pub fn adres_gecerli(adres: &str) -> bool {
 /// adb connect; adb başarısızlıkta da 0 döndürdüğü için çıktıya bakılır.
 pub async fn baglan(adb: &Adb, adres: &str) -> Result<(), String> {
     if !adres_gecerli(adres) {
-        return Err(format!("Geçersiz adres: {adres}"));
+        return Err(metin!(
+            "Geçersiz adres: {adres}",
+            "Invalid address: {adres}"
+        ));
     }
     let cikti = adb
         .calistir(None, &["connect", adres], Duration::from_secs(15))
@@ -54,7 +57,10 @@ pub async fn baglan(adb: &Adb, adres: &str) -> Result<(), String> {
     if c.contains("connected to") && !c.contains("failed") && !c.contains("cannot") {
         Ok(())
     } else {
-        Err(format!("{adres} adresine bağlanılamadı ({c}). Telefon yeniden başlatıldıysa USB ile bağlayıp tekrar \"Wi-Fi'ye geç\"e bas."))
+        Err(metin!(
+            "{adres} adresine bağlanılamadı ({c}). Telefon yeniden başlatıldıysa USB ile bağlayıp tekrar \"Wi-Fi'ye geç\"e bas.",
+            "Couldn't connect to {adres} ({c}). If the phone restarted, connect it with USB and press \"Switch to Wi-Fi\" again."
+        ))
     }
 }
 
@@ -73,7 +79,10 @@ pub async fn hazirla(adb: &Adb, seri: &str) -> Result<Sonuc, String> {
         return Ok(Sonuc {
             durum: "ag_yok",
             adres: None,
-            mesaj: "Telefonun Wi-Fi'si açıldı ama bir ağa bağlı değil. Telefonda bilgisayarın bağlı olduğu ağı seç (\"Wi-Fi ayarları\" düğmesi ya da canlı görüntü), sonra tekrar \"Wi-Fi'ye geç\"e bas.".into(),
+            mesaj: metin!(
+                "Telefonun Wi-Fi'si açıldı ama bir ağa bağlı değil. Telefonda bilgisayarın bağlı olduğu ağı seç (\"Wi-Fi ayarları\" düğmesi ya da canlı görüntü), sonra tekrar \"Wi-Fi'ye geç\"e bas.",
+                "The phone's Wi-Fi is on, but it isn't connected to a network. On the phone, pick the network your PC is on (with the \"Wi-Fi settings\" button or the live view), then press \"Switch to Wi-Fi\" again."
+            ),
         });
     };
     adb.calistir(
@@ -91,15 +100,19 @@ pub async fn hazirla(adb: &Adb, seri: &str) -> Result<Sonuc, String> {
             Ok(()) => {
                 return Ok(Sonuc {
                     durum: "baglandi",
-                    mesaj: format!("Wi-Fi hazır ({adres}). Artık kabloyu çıkarabilirsin."),
+                    mesaj: metin!(
+                        "Wi-Fi hazır ({adres}). Artık kabloyu çıkarabilirsin.",
+                        "Wi-Fi is ready ({adres}). You can unplug the cable now."
+                    ),
                     adres: Some(adres),
                 })
             }
             Err(e) => son_hata = e,
         }
     }
-    Err(format!(
-        "Telefonun Wi-Fi adresi {ip} ama bilgisayar ulaşamadı. İkisi aynı ağda mı? ({son_hata})"
+    Err(metin!(
+        "Telefonun Wi-Fi adresi {ip} ama bilgisayar ulaşamadı. İkisi aynı ağda mı? ({son_hata})",
+        "The phone's Wi-Fi address is {ip}, but the PC can't reach it. Are they on the same network? ({son_hata})"
     ))
 }
 
@@ -120,11 +133,14 @@ pub async fn kapat(adb: &Adb, cihazlar: &[Cihaz]) -> Result<String, String> {
             let _ = adb
                 .calistir(Some(&u.seri), &["usb"], Duration::from_secs(15))
                 .await;
-            notlar.push("Wi-Fi kapatıldı, bağlantı USB'ye döndü.");
+            notlar.push(metin!(
+                "Wi-Fi kapatıldı, bağlantı USB'ye döndü.",
+                "Wi-Fi turned off; the connection is back on USB."
+            ));
         }
         None => {
             let Some(k) = kablosuz.iter().find(|c| c.hazir()) else {
-                return Err("Telefon bağlı değil".into());
+                return Err(metin!("Telefon bağlı değil", "Phone not connected"));
             };
             // bağlantı bu komutla kopacağı için yanıt beklemeden gönder
             let _ = adb
@@ -139,7 +155,10 @@ pub async fn kapat(adb: &Adb, cihazlar: &[Cihaz]) -> Result<String, String> {
                     .calistir(None, &["disconnect", &c.seri], Duration::from_secs(10))
                     .await;
             }
-            notlar.push("Telefonun Wi-Fi'si kapatıldı ve bağlantı kesildi. Tekrar bağlanmak için USB kablosunu tak.");
+            notlar.push(metin!(
+                "Telefonun Wi-Fi'si kapatıldı ve bağlantı kesildi. Tekrar bağlanmak için USB kablosunu tak.",
+                "The phone's Wi-Fi is off and the connection was closed. Plug in the USB cable to reconnect."
+            ));
         }
     }
     Ok(notlar.join(" "))

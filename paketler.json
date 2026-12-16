@@ -3,6 +3,7 @@
   "gruplar": [
     {
       "ad": "Facebook / Microsoft / Netflix / diğer üçüncü taraf",
+      "ad_en": "Facebook / Microsoft / Netflix / other third-party",
       "paketler": [
         "com.facebook.katana",
         "com.facebook.appmanager",
@@ -19,6 +20,7 @@
     },
     {
       "ad": "Google uygulamaları",
+      "ad_en": "Google apps",
       "paketler": [
         "com.android.chrome",
         "com.google.android.apps.maps",
@@ -46,6 +48,7 @@
     },
     {
       "ad": "Bixby / Samsung Free / öneriler",
+      "ad_en": "Bixby / Samsung Free / suggestions",
       "paketler": [
         "com.samsung.android.app.spage",
         "com.samsung.android.app.settings.bixby",
@@ -59,6 +62,7 @@
     },
     {
       "ad": "Oyun, AR emoji, çıkartmalar, AR doodle",
+      "ad_en": "Games, AR Emoji, stickers, AR Doodle",
       "paketler": [
         "com.samsung.android.game.gamehome",
         "com.samsung.android.game.gametools",
@@ -77,6 +81,7 @@
     },
     {
       "ad": "Samsung hesap, bulut, mağaza, ödeme, Pass",
+      "ad_en": "Samsung account, cloud, store, pay, Pass",
       "paketler": [
         "com.osp.app.signin",
         "com.samsung.android.scloud",
@@ -95,6 +100,7 @@
     },
     {
       "ad": "Telemetri, uzaktan güncelleme, push, reklam/analiz",
+      "ad_en": "Telemetry, remote updates, push, ads/analytics",
       "paketler": [
         "com.sec.android.diagmonagent",
         "com.samsung.android.dqagent",
@@ -115,6 +121,7 @@
     },
     {
       "ad": "Bağlantı/paylaşım servisleri",
+      "ad_en": "Connectivity/sharing services",
       "paketler": [
         "com.samsung.android.mdx",
         "com.samsung.android.mdx.kit",
@@ -131,6 +138,7 @@
     },
     {
       "ad": "Gereksiz arayüz parçaları",
+      "ad_en": "Unneeded UI extras",
       "paketler": [
         "com.samsung.android.app.appsedge",
         "com.samsung.android.app.taskedge",
@@ -147,6 +155,7 @@
     },
     {
       "ad": "Güvenli ekstralar",
+      "ad_en": "Safe extras",
       "paketler": [
         "com.samsung.android.fmm",
         "com.samsung.android.forest",
@@ -167,6 +176,7 @@
     },
     {
       "ad": "Mesajlar ve takvim",
+      "ad_en": "Messages and calendar",
       "paketler": [
         "com.samsung.android.messaging",
         "com.samsung.rcs",
@@ -175,12 +185,14 @@
     },
     {
       "ad": "Google Play Store",
+      "ad_en": "Google Play Store",
       "paketler": [
         "com.android.vending"
       ]
     },
     {
       "ad": "Google Play Hizmetleri ve bağlı Google servisleri",
+      "ad_en": "Google Play services and related Google services",
       "paketler": [
         "com.google.android.as.oss",
         "com.google.android.apps.restore",
@@ -193,12 +205,14 @@
     },
     {
       "ad": "Kurulum sihirbazı (\"App updates are ready\" bildirimi)",
+      "ad_en": "Setup wizard (\"App updates are ready\" notification)",
       "paketler": [
         "com.google.android.setupwizard"
       ]
     },
     {
       "ad": "Otomatik uygulama yükleyici (boş TikTok/Lazada simgeleri)",
+      "ad_en": "Auto app installer (empty TikTok/Lazada icons)",
       "paketler": [
         "android.autoinstalls.config.samsung"
       ]
@@ -210,70 +224,80 @@
       "anahtar": "mobile_data",
       "temiz": "0",
       "varsayilan": "1",
-      "aciklama": "Mobil veri"
+      "aciklama": "Mobil veri",
+      "aciklama_en": "Mobile data"
     },
     {
       "tablo": "secure",
       "anahtar": "location_mode",
       "temiz": "0",
       "varsayilan": "3",
-      "aciklama": "Konum (GPS)"
+      "aciklama": "Konum (GPS)",
+      "aciklama_en": "Location (GPS)"
     },
     {
       "tablo": "global",
       "anahtar": "window_animation_scale",
       "temiz": "0.5",
       "varsayilan": "1.0",
-      "aciklama": "Pencere animasyonu"
+      "aciklama": "Pencere animasyonu",
+      "aciklama_en": "Window animation"
     },
     {
       "tablo": "global",
       "anahtar": "transition_animation_scale",
       "temiz": "0.5",
       "varsayilan": "1.0",
-      "aciklama": "Geçiş animasyonu"
+      "aciklama": "Geçiş animasyonu",
+      "aciklama_en": "Transition animation"
     },
     {
       "tablo": "global",
       "anahtar": "animator_duration_scale",
       "temiz": "0.5",
       "varsayilan": "1.0",
-      "aciklama": "Animasyon süresi"
+      "aciklama": "Animasyon süresi",
+      "aciklama_en": "Animator duration"
     },
     {
       "tablo": "system",
       "anahtar": "haptic_feedback_enabled",
       "temiz": "0",
       "varsayilan": "1",
-      "aciklama": "Dokunma titreşimi"
+      "aciklama": "Dokunma titreşimi",
+      "aciklama_en": "Touch vibration"
     },
     {
       "tablo": "global",
       "anahtar": "adaptive_battery_management_enabled",
       "temiz": "1",
       "varsayilan": "1",
-      "aciklama": "Uyarlanabilir pil"
+      "aciklama": "Uyarlanabilir pil",
+      "aciklama_en": "Adaptive battery"
     },
     {
       "tablo": "global",
       "anahtar": "auto_time",
       "temiz": "0",
       "varsayilan": "1",
-      "aciklama": "Otomatik saat"
+      "aciklama": "Otomatik saat",
+      "aciklama_en": "Automatic time"
     },
     {
       "tablo": "global",
       "anahtar": "auto_time_zone",
       "temiz": "0",
       "varsayilan": "1",
-      "aciklama": "Otomatik saat dilimi"
+      "aciklama": "Otomatik saat dilimi",
+      "aciklama_en": "Automatic time zone"
     },
     {
       "tablo": "global",
       "anahtar": "protect_battery",
       "temiz": "1",
       "varsayilan": "0",
-      "aciklama": "Pili koru (%85'te dur)"
+      "aciklama": "Pili koru (%85'te dur)",
+      "aciklama_en": "Protect battery (stop at 85%)"
     }
   ]
 }

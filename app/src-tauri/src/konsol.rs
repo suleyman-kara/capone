@@ -43,10 +43,13 @@ impl Konsol {
     ) -> Result<Bitis, String> {
         let komut = komut.trim();
         if komut.is_empty() {
-            return Err("Komut boş".into());
+            return Err(metin!("Komut boş", "Empty command"));
         }
         if self.calisiyor.swap(true, Ordering::SeqCst) {
-            return Err("Önceki komut hâlâ çalışıyor".into());
+            return Err(metin!(
+                "Önceki komut hâlâ çalışıyor",
+                "The previous command is still running"
+            ));
         }
         let (tx, mut rx) = tokio::sync::oneshot::channel();
         *self.durdur.lock().unwrap() = Some(tx);
@@ -71,7 +74,9 @@ async fn calistir_ic(
         .stdout(Stdio::piped())
         .stderr(Stdio::piped())
         .kill_on_drop(true);
-    let mut cocuk = c.spawn().map_err(|e| format!("adb çalıştırılamadı: {e}"))?;
+    let mut cocuk = c
+        .spawn()
+        .map_err(|e| metin!("adb çalıştırılamadı: {e}", "couldn't run adb: {e}"))?;
     let mut out = cocuk.stdout.take().expect("stdout");
     let mut err = cocuk.stderr.take().expect("stderr");
 

@@ -22,6 +22,8 @@ pub struct Liste {
 #[derive(Debug, Clone, Deserialize)]
 pub struct Grup {
     pub ad: String,
+    #[serde(default)]
+    pub ad_en: Option<String>,
     pub paketler: Vec<String>,
 }
 
@@ -32,6 +34,8 @@ pub struct Ayar {
     pub temiz: String,
     pub varsayilan: String,
     pub aciklama: String,
+    #[serde(default)]
+    pub aciklama_en: Option<String>,
 }
 
 pub fn liste() -> Liste {
@@ -57,6 +61,7 @@ pub struct PaketDurumu {
 #[derive(Debug, Serialize)]
 pub struct GrupDurumu {
     pub ad: String,
+    pub ad_en: Option<String>,
     pub paketler: Vec<PaketDurumu>,
 }
 
@@ -149,6 +154,7 @@ pub async fn durum(adb: &Adb, seri: &str) -> Result<Durum, String> {
             .iter()
             .map(|g| GrupDurumu {
                 ad: g.ad.clone(),
+                ad_en: g.ad_en.clone(),
                 paketler: g
                     .paketler
                     .iter()
@@ -244,7 +250,10 @@ pub async fn paket_islem(
 ) -> Result<IslemSonucu, String> {
     let l = liste();
     if let Some(p) = paketler.iter().find(|p| !listede_mi(&l, p)) {
-        return Err(format!("{p} temizlik listesinde değil"));
+        return Err(metin!(
+            "{p} temizlik listesinde değil",
+            "{p} is not on the cleanup list"
+        ));
     }
     let n = paketler.len();
     let mut sonuc = IslemSonucu::default();
@@ -276,11 +285,10 @@ pub async fn paket_islem(
         for p in grup {
             match bolum.iter().find(|(ad, _)| ad == p) {
                 Some((_, c)) if sonuc_oku(kaldir, c) == Sonuc::Tamam => sonuc.basarili += 1,
-                Some((_, c)) => sonuc.hatalar.push(format!(
-                    "{p}: {}",
-                    if c.is_empty() { "yanıt yok" } else { c }
-                )),
-                None => sonuc.hatalar.push(format!("{p}: yanıt yok")),
+                Some((_, c)) if !c.is_empty() => sonuc.hatalar.push(format!("{p}: {c}")),
+                _ => sonuc
+                    .hatalar
+                    .push(metin!("{p}: yanıt yok", "{p}: no response")),
             }
         }
     }
@@ -315,10 +323,13 @@ pub async fn paket_islem(
                     Some((_, c)) if c.contains("new state: disabled") => {
                         sonuc.devre_disi.push(p.clone())
                     }
-                    Some((_, c)) => sonuc.hatalar.push(format!(
-                        "{p}: kaldırılamadı, devre dışı da bırakılamadı ({c})"
+                    Some((_, c)) => sonuc.hatalar.push(metin!(
+                        "{p}: kaldırılamadı, devre dışı da bırakılamadı ({c})",
+                        "{p}: couldn't remove or disable it ({c})"
                     )),
-                    None => sonuc.hatalar.push(format!("{p}: kaldırılamadı")),
+                    None => sonuc
+                        .hatalar
+                        .push(metin!("{p}: kaldırılamadı", "{p}: couldn't remove it")),
                 }
             }
         }
@@ -369,7 +380,11 @@ pub async fn ana_ekrani_sifirla(adb: &Adb, seri: &str) -> Result<(), String> {
     if c.contains("Success") {
         Ok(())
     } else {
-        Err(format!("Ana ekran sıfırlanamadı: {}", c.trim()))
+        let c = c.trim();
+        Err(metin!(
+            "Ana ekran sıfırlanamadı: {c}",
+            "Couldn't reset the home screen: {c}"
+        ))
     }
 }
 
@@ -379,12 +394,16 @@ pub async fn ana_ekrani_sifirla(adb: &Adb, seri: &str) -> Result<(), String> {
 pub struct Kalem {
     pub ad: String,
     pub mah: f64,
+    /// Bilinen bir sistem UID'siyse UID'nin kendisi; okunur adı arayüz yazar.
+    pub sistem: Option<String>,
 }
 
 #[derive(Debug, Default, Serialize)]
 pub struct PilRaporu {
-    pub pilde: Option<String>,
-    pub ekran_kapali: Option<String>,
+    /// saniye
+    pub pilde: Option<u64>,
+    /// saniye
+    pub ekran_kapali: Option<u64>,
     pub bosalma: Option<u32>,
     pub ekran_kapali_bosalma: Option<u32>,
     pub ekran_acik_bosalma: Option<u32>,
@@ -406,28 +425,22 @@ pub struct Saglik {
     pub ogrenilen_max: Option<u32>,
 }
 
-/// "1h 2m 3s 456ms (12.3%) realtime, …" → "1 sa 2 dk 3 sn"
-fn sure(v: &str) -> String {
+/// "1h 2m 3s 456ms (12.3%) realtime, …" → 3723 (saniye)
+fn sure(v: &str) -> u64 {
     let ilk = v.split(" (").next().unwrap_or(v);
-    let parcalar: Vec<String> = ilk
-        .split_whitespace()
+    ilk.split_whitespace()
         .filter_map(|p| {
             let (sayi, birim) = p.split_at(p.find(|c: char| c.is_alphabetic())?);
-            let birim = match birim {
-                "d" => "gün",
-                "h" => "sa",
-                "m" => "dk",
-                "s" => "sn",
+            let carpan = match birim {
+                "d" => 86400,
+                "h" => 3600,
+                "m" => 60,
+                "s" => 1,
                 _ => return None,
             };
-            Some(format!("{sayi} {birim}"))
+            Some(sayi.parse::<u64>().ok()? * carpan)
         })
-        .collect();
-    if parcalar.is_empty() {
-        "0 sn".into()
-    } else {
-        parcalar.join(" ")
-    }
+        .sum()
 }
 
 fn ilk_sayi<T: std::str::FromStr>(v: &str) -> Option<T> {
@@ -438,24 +451,10 @@ fn ilk_sayi<T: std::str::FromStr>(v: &str) -> Option<T> {
         .ok()
 }
 
-/// Sistem UID'lerinin okunur adları.
-fn sistem_uid(uid: &str) -> Option<&'static str> {
-    Some(match uid {
-        "0" => "Çekirdek (root)",
-        "1000" => "Android sistemi",
-        "1001" => "Telefon / radyo",
-        "1002" => "Bluetooth",
-        "1003" => "Grafik",
-        "1013" => "Medya sunucusu",
-        "1036" => "Günlük (log)",
-        "1041" => "Ses sunucusu",
-        "1046" => "Medya codec",
-        "1047" => "Kamera sunucusu",
-        "1066" => "Durum kaydı (statsd)",
-        "2000" => "adb shell",
-        _ => return None,
-    })
-}
+/// Okunur adı arayüzde bulunan sistem UID'leri (dil.js: "uid.<numara>").
+const SISTEM_UIDLER: &[&str] = &[
+    "0", "1000", "1001", "1002", "1003", "1013", "1036", "1041", "1046", "1047", "1066", "2000",
+];
 
 /// `pm list packages -U` → { "u0a93": "com.sec.android.app.camera", … }
 pub fn uid_adlari(metin: &str) -> HashMap<String, String> {
@@ -522,11 +521,13 @@ pub fn pil_ayristir(batterystats: &str, uidler: &HashMap<String, String>) -> Pil
             let Some(mah) = ilk_sayi::<f64>(geri) else {
                 continue;
             };
-            let ad = sistem_uid(uid)
-                .map(str::to_string)
-                .or_else(|| uidler.get(uid).cloned())
+            let sistem = SISTEM_UIDLER.contains(&uid).then(|| uid.to_string());
+            let ad = uidler
+                .get(uid)
+                .filter(|_| sistem.is_none())
+                .cloned()
                 .unwrap_or_else(|| format!("UID {uid}"));
-            r.uygulamalar.push(Kalem { ad, mah });
+            r.uygulamalar.push(Kalem { ad, mah, sistem });
         } else if t != "Global" {
             // "screen: 159 apps: 159 duration: …"
             if let Some((ad, geri)) = t.split_once(": ") {
@@ -536,6 +537,7 @@ pub fn pil_ayristir(batterystats: &str, uidler: &HashMap<String, String>) -> Pil
                             r.genel.push(Kalem {
                                 ad: ad.to_string(),
                                 mah,
+                                sistem: None,
                             });
                         }
                     }
@@ -560,16 +562,16 @@ fn saglik_ayristir(dumpsys_battery: &str, s: &mut Saglik) {
             "temperature" => s.sicaklik = s.sicaklik.or(ilk_sayi::<f32>(v).map(|t| t / 10.0)),
             "mSavedBatteryAsoc" => s.asoc = s.asoc.or(ilk_sayi(v)),
             "health" if s.durum.is_none() => {
-                // BatteryManager.BATTERY_HEALTH_*
+                // BatteryManager.BATTERY_HEALTH_*; arayüz "saglik.<kod>" olarak çevirir
                 s.durum = Some(
                     match v.trim() {
-                        "2" => "İyi",
-                        "3" => "Aşırı ısınmış",
-                        "4" => "Ölü",
-                        "5" => "Aşırı voltaj",
-                        "6" => "Arıza",
-                        "7" => "Soğuk",
-                        _ => "Bilinmiyor",
+                        "2" => "iyi",
+                        "3" => "asiri_isinmis",
+                        "4" => "olu",
+                        "5" => "asiri_voltaj",
+                        "6" => "ariza",
+                        "7" => "soguk",
+                        _ => "bilinmiyor",
                     }
                     .to_string(),
                 )
@@ -664,8 +666,8 @@ mod testler {
         let u =
             uid_adlari("package:com.sec.android.app.camera uid:10093\npackage:com.x uid:1000\n");
         let r = pil_ayristir(bs, &u);
-        assert_eq!(r.pilde.as_deref(), Some("2 sa 39 dk 7 sn"));
-        assert_eq!(r.ekran_kapali.as_deref(), Some("1 sa 15 dk 19 sn"));
+        assert_eq!(r.pilde, Some(2 * 3600 + 39 * 60 + 7));
+        assert_eq!(r.ekran_kapali, Some(3600 + 15 * 60 + 19));
         assert_eq!(
             (r.bosalma, r.ekran_kapali_bosalma, r.ekran_acik_bosalma),
             (Some(1220), Some(265), Some(955))
@@ -684,10 +686,11 @@ mod testler {
             r.uygulamalar[0],
             Kalem {
                 ad: "com.sec.android.app.camera".into(),
-                mah: 492.0
+                mah: 492.0,
+                sistem: None
             }
         );
-        assert_eq!(r.uygulamalar[1].ad, "Kamera sunucusu");
+        assert_eq!(r.uygulamalar[1].sistem.as_deref(), Some("1047"));
         assert_eq!(r.uygulamalar[2].ad, "UID u0a40218");
     }
 
@@ -700,7 +703,8 @@ mod testler {
             (Some(84), Some(4123), Some(97))
         );
         assert_eq!(s.sicaklik, Some(31.2));
-        assert_eq!(s.durum.as_deref(), Some("İyi"));
-        assert_eq!(sure("0ms (0.0%)"), "0 sn");
+        assert_eq!(s.durum.as_deref(), Some("iyi"));
+        assert_eq!(sure("0ms (0.0%)"), 0);
+        assert_eq!(sure("1d 2h 3m 4s 5ms"), 93784);
     }
 }

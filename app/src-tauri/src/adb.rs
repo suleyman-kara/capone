@@ -91,8 +91,11 @@ impl Adb {
             .kill_on_drop(true);
         let cikti = tokio::time::timeout(sure, c.output())
             .await
-            .map_err(|_| format!("adb {} zaman aşımına uğradı", args.first().unwrap_or(&"")))?
-            .map_err(|e| format!("adb çalıştırılamadı: {e}"))?;
+            .map_err(|_| {
+                let a = args.first().unwrap_or(&"");
+                metin!("adb {a} zaman aşımına uğradı", "adb {a} timed out")
+            })?
+            .map_err(|e| metin!("adb çalıştırılamadı: {e}", "couldn't run adb: {e}"))?;
         let out = String::from_utf8_lossy(&cikti.stdout).replace('\r', "");
         if !cikti.status.success() {
             let err = String::from_utf8_lossy(&cikti.stderr).replace('\r', "");

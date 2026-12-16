@@ -14,40 +14,41 @@
       <div class="brand-bilgi"><span id="surum">…</span><span id="adbBilgi"></span></div>
     </div>
     <nav class="sekmeler">
-      <button class="tab active" data-tab="canli">Canlı</button>
-      <button class="tab" data-tab="kayitlar">Kayıtlar</button>
-      <button class="tab" data-tab="bakim">Bakım</button>
-      <button class="tab" data-tab="konsol">Konsol</button>
+      <button class="tab active" data-tab="canli" data-t="sekme.canli">Canlı</button>
+      <button class="tab" data-tab="kayitlar" data-t="sekme.kayitlar">Kayıtlar</button>
+      <button class="tab" data-tab="bakim" data-t="sekme.bakim">Bakım</button>
+      <button class="tab" data-tab="konsol" data-t="sekme.konsol">Konsol</button>
     </nav>
     <div class="bar">
-      <div class="chip" id="cBaglanti"><i class="dot"></i><span>Bekleniyor</span></div>
-      <div class="chip kayit" id="cKayit" hidden title="Telefon video kaydediyor"><i></i><span></span></div>
+      <div class="chip" id="cBaglanti"><i class="dot"></i><span data-t="baglanti.bekleniyor">Bekleniyor</span></div>
+      <div class="chip kayit" id="cKayit" hidden title="Telefon video kaydediyor" data-t-title="kayit.ipucu"><i></i><span></span></div>
       <div class="chip" id="cBatarya" hidden></div>
       <div class="chip" id="cSicaklik" hidden></div>
       <div class="chip" id="cAlan" hidden></div>
       <div class="chip muted" id="cModel" hidden></div>
+      <button class="dil-sec" id="dilDegis" data-t-title="dil.degistir" aria-label="Dil">TR</button>
     </div>
   </header>
 
   <div class="main">
-    <div class="bant" id="bant" hidden><b id="bantBaslik"></b><span id="bantMetin"></span><span class="grow"></span><button class="link" id="bantKapat">Gizle</button></div>
+    <div class="bant" id="bant" hidden><b id="bantBaslik"></b><span id="bantMetin"></span><span class="grow"></span><button class="link" id="bantKapat" data-t="genel.gizle">Gizle</button></div>
 
     <section class="page active canli" id="p-canli">
       <div class="empty" id="bos">
         <img src="assets/logo.png" alt="" class="empty-logo">
-        <h2 id="bosBaslik">Telefon bekleniyor</h2>
-        <p id="bosMetin">Telefonu USB kablosuyla bağla. USB hata ayıklama açık olmalı.</p>
-        <button class="btn primary bos-btn" id="btnWifiBaglan" hidden>Wi-Fi ile bağlan</button>
+        <h2 id="bosBaslik" data-t="bos.baslik">Telefon bekleniyor</h2>
+        <p id="bosMetin" data-t="bos.metin">Telefonu USB kablosuyla bağla. USB hata ayıklama açık olmalı.</p>
+        <button class="btn primary bos-btn" id="btnWifiBaglan" hidden data-t="wifi.baglan">Wi-Fi ile bağlan</button>
         <p class="hint" id="wifiNot"></p>
       </div>
       <div class="live" id="canliAlan" hidden>
         <div class="stage">
           <div class="screen" id="screen">
             <canvas id="cv" width="720" height="1600"></canvas>
-            <div class="badge-live" id="live"><i></i>CANLI</div>
-            <div class="badge-kayit" id="rec" hidden><i></i>KAYIT <b id="recSure">0:00</b></div>
+            <div class="badge-live" id="live"><i></i><span data-t="rozet.canli">CANLI</span></div>
+            <div class="badge-kayit" id="rec" hidden><i></i><span data-t="rozet.kayit">KAYIT</span> <b id="recSure">0:00</b></div>
             <div class="fps" id="fps"></div>
-            <button class="ayir" id="btnAyir" title="Ayrı pencerede aç" aria-label="Ayrı pencerede aç">
+            <button class="ayir" id="btnAyir" title="Ayrı pencerede aç" aria-label="Ayrı pencerede aç" data-t-title="goruntu.ayir">
               <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M8 4H4.5A1.5 1.5 0 0 0 3 5.5v10A1.5 1.5 0 0 0 4.5 17h10a1.5 1.5 0 0 0 1.5-1.5V12M11 3h6v6M17 3l-7.5 7.5"/></svg>
             </button>
             <div class="g-serit" id="gSerit" data-tauri-drag-region>
@@ -56,55 +57,55 @@
               <button class="g-btn" id="gUstte" title="Her zaman üstte" aria-label="Her zaman üstte">
                 <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M7.5 2.5h5M8.5 2.5v5L5.5 11h9l-3-3.5v-5M10 11v6.5"/></svg>
               </button>
-              <button class="g-btn" id="gGeri" title="Ana pencereye geri getir" aria-label="Ana pencereye geri getir">
+              <button class="g-btn" id="gGeri" title="Ana pencereye geri getir" aria-label="Ana pencereye geri getir" data-t-title="goruntu.geri">
                 <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 5l10 10M15 5L5 15"/></svg>
               </button>
             </div>
             <div class="overlay" id="overlay">
-              <div id="ovText">Canlı görüntü kapalı</div>
-              <button class="btn primary" id="ovStart">Canlı görüntüyü başlat</button>
+              <div id="ovText" data-t="ortu.kapali">Canlı görüntü kapalı</div>
+              <button class="btn primary" id="ovStart" data-t="ortu.baslat">Canlı görüntüyü başlat</button>
             </div>
           </div>
         </div>
         <aside class="panel">
           <div class="psec">
-            <h3>Yayın</h3>
+            <h3 data-t="canli.yayin">Yayın</h3>
             <div class="row">
-              <button class="btn primary grow" id="btnStart">Başlat</button>
-              <button class="btn grow" id="btnStop">Durdur</button>
+              <button class="btn primary grow" id="btnStart" data-t="canli.baslat">Başlat</button>
+              <button class="btn grow" id="btnStop" data-t="genel.durdur">Durdur</button>
             </div>
-            <label class="field">Kalite
+            <label class="field"><span data-t="canli.kalite">Kalite</span>
               <select id="quality">
-                <option value="normal">Normal · 30 fps</option>
-                <option value="dusuk">Pil dostu · 15 fps</option>
+                <option value="normal" data-t="canli.normal">Normal · 30 fps</option>
+                <option value="dusuk" data-t="canli.dusuk">Pil dostu · 15 fps</option>
               </select>
             </label>
-            <label class="chk"><input type="checkbox" id="screenOff"> Yayında telefon ekranını kapat</label>
-            <label class="chk"><input type="checkbox" id="autoStart"> Telefon takılınca otomatik başlat</label>
+            <label class="chk"><input type="checkbox" id="screenOff"> <span data-t="canli.ekranKapat">Yayında telefon ekranını kapat</span></label>
+            <label class="chk"><input type="checkbox" id="autoStart"> <span data-t="canli.otoBaslat">Telefon takılınca otomatik başlat</span></label>
           </div>
           <div class="psec">
-            <h3>Kamera</h3>
+            <h3 data-t="canli.kamera">Kamera</h3>
             <div class="row">
-              <button class="btn grow" id="btnPhoto">Fotoğraf modu</button>
-              <button class="btn grow" id="btnVideo">Video modu</button>
+              <button class="btn grow" id="btnPhoto" data-t="canli.foto">Fotoğraf modu</button>
+              <button class="btn grow" id="btnVideo" data-t="canli.video">Video modu</button>
             </div>
-            <button class="btn shutter" id="btnShutter"><i></i>Çek / Kaydı başlat-durdur</button>
+            <button class="btn shutter" id="btnShutter"><i></i><span data-t="canli.deklansor">Çek / Kaydı başlat-durdur</span></button>
             <div class="row three">
-              <button class="btn" id="kBack">◀ Geri</button>
-              <button class="btn" id="kHome">● Ana ekran</button>
-              <button class="btn" id="kWake">☀ Uyandır</button>
+              <button class="btn" id="kBack" data-t="canli.geri">◀ Geri</button>
+              <button class="btn" id="kHome" data-t="canli.anaEkran">● Ana ekran</button>
+              <button class="btn" id="kWake" data-t="canli.uyandir">☀ Uyandır</button>
             </div>
-            <p class="hint">Görüntüye tıklamak telefona dokunmak demek. Kısayollar: <kbd>Space</kbd> çek, <kbd>Esc</kbd> geri.</p>
+            <p class="hint" data-t-html="canli.ipucu">Görüntüye tıklamak telefona dokunmak demek. Kısayollar: <kbd>Space</kbd> çek, <kbd>Esc</kbd> geri.</p>
           </div>
           <div class="psec">
-            <h3>Bağlantı</h3>
+            <h3 data-t="canli.baglanti">Bağlantı</h3>
             <p class="bag-durum" id="bagDurum"></p>
             <div class="row">
-              <button class="btn grow" id="btnWifi">Wi-Fi'ye geç</button>
-              <button class="btn grow" id="btnWifiKapat">Wi-Fi'yi kapat</button>
+              <button class="btn grow" id="btnWifi" data-t="wifi.gec">Wi-Fi'ye geç</button>
+              <button class="btn grow" id="btnWifiKapat" data-t="wifi.kapat">Wi-Fi'yi kapat</button>
             </div>
-            <button class="btn" id="btnWifiAyar">Telefonun Wi-Fi ayarlarını aç</button>
-            <p class="hint">Telefon USB'deyken "Wi-Fi'ye geç"e bas; "hazır" yazınca kabloyu çıkarabilirsin. Telefon ile bilgisayar aynı ağda olmalı. Wi-Fi pil harcar, işin bitince kapat.</p>
+            <button class="btn" id="btnWifiAyar" data-t="wifi.ayar">Telefonun Wi-Fi ayarlarını aç</button>
+            <p class="hint" data-t="wifi.ipucu">Telefon USB'deyken "Wi-Fi'ye geç"e bas; "hazır" yazınca kabloyu çıkarabilirsin. Telefon ile bilgisayar aynı ağda olmalı. Wi-Fi pil harcar, işin bitince kapat.</p>
           </div>
           <p class="msg" id="msg"></p>
         </aside>
@@ -112,20 +113,20 @@
     </section>
 
     <section class="page kayit" id="p-kayitlar">
-      <div class="empty" id="kayitBos"><h2>Telefon bağlı değil</h2><p>Kayıtlar telefon bağlanınca listelenir. PC'deki kayıtlar her zaman <a href="#" id="kokAc0">kayıt klasöründe</a>.</p></div>
+      <div class="empty" id="kayitBos"><h2 data-t="genel.bagliDegil">Telefon bağlı değil</h2><p><span data-t="kayit.bos1">Kayıtlar telefon bağlanınca listelenir. PC'deki kayıtlar her zaman </span><a href="#" id="kokAc0" data-t="kayit.bos2">kayıt klasöründe</a><span data-t="kayit.bos3">.</span></p></div>
       <div id="kayitAlan" hidden>
         <div class="ozet">
-          <div class="card mini"><h3>Telefonda</h3><b id="oTel">–</b><span id="oTelAlt"></span></div>
-          <div class="card mini"><h3>Aktarılmamış</h3><b id="oYeni">–</b><span id="oYeniAlt"></span></div>
-          <div class="card mini"><h3>PC'de boş alan</h3><b id="oPc">–</b><span id="oKlasor" class="yol"></span></div>
+          <div class="card mini"><h3 data-t="kayit.telefonda">Telefonda</h3><b id="oTel">–</b><span id="oTelAlt"></span></div>
+          <div class="card mini"><h3 data-t="kayit.aktarilmamis">Aktarılmamış</h3><b id="oYeni">–</b><span id="oYeniAlt"></span></div>
+          <div class="card mini"><h3 data-t="kayit.pcBos">PC'de boş alan</h3><b id="oPc">–</b><span id="oKlasor" class="yol"></span></div>
         </div>
 
         <div class="arac">
           <button class="btn primary" id="btnAktar">Yenileri PC'ye aktar</button>
-          <label class="chk"><input type="checkbox" id="aktarSil"> Aktardıktan sonra telefondan sil</label>
+          <label class="chk"><input type="checkbox" id="aktarSil"> <span data-t="kayit.aktarSil">Aktardıktan sonra telefondan sil</span></label>
           <span class="bosluk"></span>
-          <button class="btn" id="btnKokAc">Klasörü aç</button>
-          <button class="btn" id="btnYenile">Yenile</button>
+          <button class="btn" id="btnKokAc" data-t="kayit.klasorAc">Klasörü aç</button>
+          <button class="btn" id="btnYenile" data-t="genel.yenile">Yenile</button>
           <button class="btn danger" id="btnSil" disabled>Seçilenleri telefondan sil</button>
         </div>
 
@@ -133,69 +134,69 @@
           <div class="ust"><b id="iDosya"></b><span id="iSayi"></span></div>
           <div class="cubuk"><i id="iBarDosya"></i></div>
           <div class="cubuk toplam"><i id="iBarToplam"></i></div>
-          <div class="ust alt"><span id="iToplam"></span><span id="iHiz"></span><button class="btn" id="btnIptal">İptal</button></div>
+          <div class="ust alt"><span id="iToplam"></span><span id="iHiz"></span><button class="btn" id="btnIptal" data-t="genel.iptal">İptal</button></div>
         </div>
         <p class="msg" id="kMsg"></p>
 
         <div class="tablo-kap">
           <table class="tablo">
-            <thead><tr><th class="c"><input type="checkbox" id="hepsi" title="Tümünü seç"></th><th>Dosya</th><th class="r">Boyut</th><th>Tarih</th><th>Durum</th><th></th></tr></thead>
+            <thead><tr><th class="c"><input type="checkbox" id="hepsi" title="Tümünü seç" data-t-title="kayit.tumunuSec"></th><th data-t="kayit.dosya">Dosya</th><th class="r" data-t="kayit.boyut">Boyut</th><th data-t="kayit.tarih">Tarih</th><th data-t="kayit.durum">Durum</th><th></th></tr></thead>
             <tbody id="kayitGovde"></tbody>
           </table>
-          <div class="empty kucuk" id="kayitYok" hidden><p>Telefonda kayıt yok.</p></div>
+          <div class="empty kucuk" id="kayitYok" hidden><p data-t="kayit.yok">Telefonda kayıt yok.</p></div>
         </div>
       </div>
     </section>
     <section class="page" id="p-bakim">
-      <div class="empty" id="bakimBos"><h2>Telefon bağlı değil</h2><p>Durum bilgileri telefon bağlanınca görünür.</p></div>
+      <div class="empty" id="bakimBos"><h2 data-t="genel.bagliDegil">Telefon bağlı değil</h2><p data-t="bakim.bosMetin">Durum bilgileri telefon bağlanınca görünür.</p></div>
       <div class="bakim" id="kartlar" hidden>
       <div class="cards">
         <div class="card">
-          <h3>Batarya</h3>
+          <h3 data-t="bakim.batarya">Batarya</h3>
           <div class="big" id="kBatarya">–</div>
           <div class="meter"><i id="kBataryaBar"></i></div>
           <dl>
-            <dt>Durum</dt><dd id="kSarj">–</dd>
-            <dt>%85 koruma</dt><dd id="kKoruma">–</dd>
-            <dt>Sıcaklık</dt><dd id="kSicaklik">–</dd>
+            <dt data-t="bakim.durum">Durum</dt><dd id="kSarj">–</dd>
+            <dt data-t="bakim.koruma">%85 koruma</dt><dd id="kKoruma">–</dd>
+            <dt data-t="bakim.sicaklik">Sıcaklık</dt><dd id="kSicaklik">–</dd>
           </dl>
         </div>
         <div class="card">
-          <h3>Telefon</h3>
+          <h3 data-t="bakim.telefon">Telefon</h3>
           <dl>
-            <dt>Model</dt><dd id="kModel">–</dd>
+            <dt data-t="bakim.model">Model</dt><dd id="kModel">–</dd>
             <dt>Android</dt><dd id="kAndroid">–</dd>
-            <dt>Seri no</dt><dd id="kSeri">–</dd>
-            <dt>Bağlantı</dt><dd id="kBaglanti">–</dd>
-            <dt>Ekran</dt><dd id="kEkran">–</dd>
-            <dt>Boş alan</dt><dd id="kAlan">–</dd>
-            <dt>Video için yer</dt><dd id="kKapasite" title="Son videonun boyutuna göre tahmin">–</dd>
+            <dt data-t="bakim.seri">Seri no</dt><dd id="kSeri">–</dd>
+            <dt data-t="bakim.baglanti">Bağlantı</dt><dd id="kBaglanti">–</dd>
+            <dt data-t="bakim.ekran">Ekran</dt><dd id="kEkran">–</dd>
+            <dt data-t="bakim.bosAlan">Boş alan</dt><dd id="kAlan">–</dd>
+            <dt data-t="bakim.videoYer">Video için yer</dt><dd id="kKapasite" title="Son videonun boyutuna göre tahmin" data-t-title="bakim.videoYerIpucu">–</dd>
           </dl>
         </div>
         <div class="card">
-          <h3>Ağ</h3>
+          <h3 data-t="bakim.ag">Ağ</h3>
           <dl>
-            <dt>Uçak modu</dt><dd id="kUcak">–</dd>
+            <dt data-t="bakim.ucak">Uçak modu</dt><dd id="kUcak">–</dd>
             <dt>Wi-Fi</dt><dd id="kWifi">–</dd>
-            <dt>IP adresi</dt><dd id="kIp">–</dd>
+            <dt data-t="bakim.ip">IP adresi</dt><dd id="kIp">–</dd>
           </dl>
         </div>
       </div>
       <div class="card grafik-kart">
-        <div class="bas"><h3>Son 12 saat</h3><span class="alt-metin" id="gOzet">Capone açıkken dakikada bir ölçülür</span></div>
+        <div class="bas"><h3 data-t="bakim.son12">Son 12 saat</h3><span class="alt-metin" id="gOzet" data-t="bakim.olcum">Capone açıkken dakikada bir ölçülür</span></div>
         <div class="grafikler">
-          <figure class="grafik" id="grafikPil"><figcaption>Batarya <b></b></figcaption><svg></svg><div class="ipucu" hidden></div></figure>
-          <figure class="grafik" id="grafikIsi"><figcaption>Sıcaklık <b></b></figcaption><svg></svg><div class="ipucu" hidden></div></figure>
+          <figure class="grafik" id="grafikPil"><figcaption><span data-t="bakim.batarya">Batarya</span> <b></b></figcaption><svg></svg><div class="ipucu" hidden></div></figure>
+          <figure class="grafik" id="grafikIsi"><figcaption><span data-t="bakim.sicaklik">Sıcaklık</span> <b></b></figcaption><svg></svg><div class="ipucu" hidden></div></figure>
         </div>
       </div>
       <div class="card bolum">
         <div class="bas">
-          <h3>Temizlik</h3><span class="alt-metin" id="tOzet"></span><span class="bosluk"></span>
-          <button class="btn" id="btnBYenile">Yenile</button>
-          <button class="btn" id="btnHepsiGeri">Hepsini geri yükle</button>
-          <button class="btn danger" id="btnHepsiKaldir">Hepsini kaldır</button>
+          <h3 data-t="bakim.temizlik">Temizlik</h3><span class="alt-metin" id="tOzet"></span><span class="bosluk"></span>
+          <button class="btn" id="btnBYenile" data-t="genel.yenile">Yenile</button>
+          <button class="btn" id="btnHepsiGeri" data-t="bakim.hepsiGeri">Hepsini geri yükle</button>
+          <button class="btn danger" id="btnHepsiKaldir" data-t="bakim.hepsiKaldir">Hepsini kaldır</button>
         </div>
-        <p class="hint">Paketler yalnızca bu kullanıcı için kaldırılır, telefondan silinmez; istediğin an geri yüklenebilir. Fabrika ayarlarına sıfırlama hepsini geri getirir.</p>
+        <p class="hint" data-t="bakim.temizlikIpucu">Paketler yalnızca bu kullanıcı için kaldırılır, telefondan silinmez; istediğin an geri yüklenebilir. Fabrika ayarlarına sıfırlama hepsini geri getirir.</p>
         <div class="ilerleme" id="bIlerleme" hidden>
           <div class="ust"><b id="bPaket"></b><span id="bSayi"></span></div>
           <div class="cubuk"><i id="bBar"></i></div>
@@ -205,41 +206,41 @@
       </div>
       <div class="ikili">
         <div class="card">
-          <div class="bas"><h3>Pil ayarları</h3><span class="alt-metin" id="aOzet"></span></div>
-          <table class="tablo ayar"><thead><tr><th>Ayar</th><th>Şu an</th><th>Kamera</th><th>Varsayılan</th></tr></thead><tbody id="ayarGovde"></tbody></table>
+          <div class="bas"><h3 data-t="bakim.pilAyar">Pil ayarları</h3><span class="alt-metin" id="aOzet"></span></div>
+          <table class="tablo ayar"><thead><tr><th data-t="bakim.ayar">Ayar</th><th data-t="bakim.suAn">Şu an</th><th data-t="bakim.kameraSut">Kamera</th><th data-t="bakim.varsayilan">Varsayılan</th></tr></thead><tbody id="ayarGovde"></tbody></table>
           <div class="arac ust-bosluk">
-            <button class="btn primary" id="btnKameraAyar">Kamera ayarlarını uygula</button>
-            <button class="btn" id="btnVarsayilan">Varsayılana dön</button>
+            <button class="btn primary" id="btnKameraAyar" data-t="bakim.kameraUygula">Kamera ayarlarını uygula</button>
+            <button class="btn" id="btnVarsayilan" data-t="bakim.varsayilanaDon">Varsayılana dön</button>
           </div>
           <div class="arac ust-bosluk">
-            <button class="btn" id="btnAnaEkran">Ana ekranı sıfırla</button>
-            <button class="btn" id="btnYenidenBaslat">Telefonu yeniden başlat</button>
+            <button class="btn" id="btnAnaEkran" data-t="bakim.anaEkran">Ana ekranı sıfırla</button>
+            <button class="btn" id="btnYenidenBaslat" data-t="bakim.yenidenBaslat">Telefonu yeniden başlat</button>
           </div>
           <p class="msg" id="aMsg"></p>
         </div>
         <div class="card">
-          <div class="bas"><h3>Pil</h3><span class="bosluk"></span><button class="btn" id="btnPilRapor">Raporu yenile</button></div>
+          <div class="bas"><h3 data-t="bakim.pil">Pil</h3><span class="bosluk"></span><button class="btn" id="btnPilRapor" data-t="bakim.raporYenile">Raporu yenile</button></div>
           <div class="pil-ust">
             <div><div class="big" id="pSaglik">–</div><span class="alt-metin" id="pSaglikAlt">pil sağlığı</span></div>
             <dl>
-              <dt>Durum</dt><dd id="pDurum">–</dd>
-              <dt>Voltaj</dt><dd id="pVoltaj">–</dd>
-              <dt>Tasarım kapasitesi</dt><dd id="pKapasite">–</dd>
-              <dt>Öğrenilen kapasite</dt><dd id="pOgrenilen">–</dd>
+              <dt data-t="bakim.durum">Durum</dt><dd id="pDurum">–</dd>
+              <dt data-t="bakim.voltaj">Voltaj</dt><dd id="pVoltaj">–</dd>
+              <dt data-t="bakim.tasarimKap">Tasarım kapasitesi</dt><dd id="pKapasite">–</dd>
+              <dt data-t="bakim.ogrenilen">Öğrenilen kapasite</dt><dd id="pOgrenilen">–</dd>
             </dl>
           </div>
-          <h4>Son sıfırlamadan beri</h4>
+          <h4 data-t="bakim.sonSifir">Son sıfırlamadan beri</h4>
           <dl>
-            <dt>Pilde geçen süre</dt><dd id="pSure">–</dd>
-            <dt>Ekran kapalı</dt><dd id="pEkranKapali">–</dd>
-            <dt>Harcanan</dt><dd id="pHarcanan">–</dd>
+            <dt data-t="bakim.pilde">Pilde geçen süre</dt><dd id="pSure">–</dd>
+            <dt data-t="bakim.ekranKapali">Ekran kapalı</dt><dd id="pEkranKapali">–</dd>
+            <dt data-t="bakim.harcanan">Harcanan</dt><dd id="pHarcanan">–</dd>
           </dl>
-          <h4>En çok harcayanlar</h4>
+          <h4 data-t="bakim.enCok">En çok harcayanlar</h4>
           <div id="tuketim" class="tuketim"></div>
           <div class="arac ust-bosluk">
-            <button class="btn" id="btnPilTest">Pil testini başlat</button>
+            <button class="btn" id="btnPilTest" data-t="bakim.pilTest">Pil testini başlat</button>
           </div>
-          <p class="hint">Pil testi istatistikleri sıfırlar. Sonra kabloyu çıkar, telefonu bir gece kendi haline bırak, tekrar bağlayıp raporu yenile.</p>
+          <p class="hint" data-t="bakim.pilTestIpucu">Pil testi istatistikleri sıfırlar. Sonra kabloyu çıkar, telefonu bir gece kendi haline bırak, tekrar bağlayıp raporu yenile.</p>
           <p class="msg" id="pMsg"></p>
         </div>
       </div>
@@ -248,19 +249,19 @@
     <section class="page konsol" id="p-konsol">
       <div class="terminal">
         <div class="hazir" id="hazirKomutlar"></div>
-        <pre class="cikti" id="kCikti"><span class="k-not">Telefonda adb shell komutu çalıştırır. Yukarıdaki hazır komutları deneyebilir ya da aşağıya kendin yazabilirsin.
+        <pre class="cikti" id="kCikti"><span class="k-not" data-t="konsol.not">Telefonda adb shell komutu çalıştırır. Yukarıdaki hazır komutları deneyebilir ya da aşağıya kendin yazabilirsin.
 ↑ / ↓ ile önceki komutlar gelir. Sürekli akan komutları (logcat, top) Durdur ile kesebilirsin.
 </span></pre>
         <form class="girdi" id="kForm">
           <span class="istem">$</span>
-          <input id="kGirdi" autocomplete="off" spellcheck="false" placeholder="ör. dumpsys battery">
-          <button class="btn primary" id="kCalistir">Çalıştır</button>
-          <button class="btn danger" type="button" id="kDurdur" hidden>Durdur</button>
+          <input id="kGirdi" autocomplete="off" spellcheck="false" placeholder="ör. dumpsys battery" data-t-placeholder="konsol.ornek">
+          <button class="btn primary" id="kCalistir" data-t="konsol.calistir">Çalıştır</button>
+          <button class="btn danger" type="button" id="kDurdur" hidden data-t="genel.durdur">Durdur</button>
         </form>
-        <div class="arac k-alt"><span class="alt-metin" id="kDurum"></span><span class="bosluk"></span><button class="link" id="kKopyala">Kopyala</button><button class="link" id="kTemizle">Temizle</button></div>
+        <div class="arac k-alt"><span class="alt-metin" id="kDurum"></span><span class="bosluk"></span><button class="link" id="kKopyala" data-t="genel.kopyala">Kopyala</button><button class="link" id="kTemizle" data-t="genel.temizle">Temizle</button></div>
       </div>
       <aside class="gunluk">
-        <div class="bas"><h3>Günlük</h3><span class="bosluk"></span><button class="link" id="gKopyala">Kopyala</button><button class="link" id="gTemizle">Temizle</button></div>
+        <div class="bas"><h3 data-t="konsol.gunluk">Günlük</h3><span class="bosluk"></span><button class="link" id="gKopyala" data-t="genel.kopyala">Kopyala</button><button class="link" id="gTemizle" data-t="genel.temizle">Temizle</button></div>
         <div class="g-liste" id="gListe"></div>
       </aside>
     </section>
@@ -270,9 +271,10 @@
   <div class="kutu">
     <h2 id="mBaslik"></h2>
     <p id="mMetin"></p>
-    <div class="dugmeler"><button class="btn" id="mVazgec">Vazgeç</button><button class="btn danger" id="mTamam">Tamam</button></div>
+    <div class="dugmeler"><button class="btn" id="mVazgec" data-t="genel.vazgec">Vazgeç</button><button class="btn danger" id="mTamam">Tamam</button></div>
   </div>
 </div>
+<script src="dil.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

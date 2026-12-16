@@ -2,12 +2,13 @@
 const { invoke: tauriInvoke, Channel } = window.__TAURI__.core;
 const { listen, emit } = window.__TAURI__.event;
 const $ = (id) => document.getElementById(id);
+dilUygula();
 
 // Aynı sayfa iki pencerede açılır: ana pencere ("main") ve telefon ekranını tek başına
 // gösteren ayrı pencere ("goruntu"). Görüntü kipinde yalnızca ekran ve kayıt rozeti kalır.
 const PENCERE = window.__TAURI__.window.getCurrentWindow();
 const GORUNTU_KIP = PENCERE.label === 'goruntu';
-if (GORUNTU_KIP) { document.body.classList.add('k-goruntu'); document.title = 'Capone · Görüntü'; }
+if (GORUNTU_KIP) { document.body.classList.add('k-goruntu'); document.title = t('goruntu.baslik'); }
 
 // ------------------------------------------------------------- ayarlar (kalıcı)
 const ayar = {
@@ -34,7 +35,7 @@ function chip(el, text, cls) {
   el.textContent = text;
 }
 function sicaklikSinifi(t) { return t >= 43 ? 'bad' : t >= 40 ? 'warn' : 'ok'; }
-function evetHayir(v, evet = 'Açık', hayir = 'Kapalı') { return v ? evet : hayir; }
+function evetHayir(v) { return t(v ? 'genel.acik' : 'genel.kapali'); }
 function mesaj(t, hata) { const m = $('msg'); m.textContent = t || ''; m.classList.toggle('err', !!hata); }
 
 // ------------------------------------------------------------- günlük
@@ -43,22 +44,22 @@ const gunlukler = [];
 const SESSIZ = new Set(['goruntu_penceresi_kapat', 'bilgi', 'cihazlar', 'telefon_durumu', 'dokun', 'tus', 'kayit_listesi', 'bakim_durumu', 'pil_raporu',
   'klasor_ac', 'aktarim_iptal', 'konsol_calistir', 'konsol_durdur']);
 const KOMUT_AD = {
-  yayin_baslat: () => 'Canlı görüntü başladı',
-  yayin_durdur: () => 'Canlı görüntü durdu',
-  goruntu_penceresi_ac: () => 'Görüntü ayrı pencerede açıldı',
-  ekran_gucu: (a) => (a.acik ? 'Telefon ekranı açıldı' : 'Telefon ekranı kapatıldı'),
-  kamera_ac: (a) => (a.kip === 'video' ? 'Kamera video modunda açıldı' : 'Kamera fotoğraf modunda açıldı'),
-  kayit_aktar: (a, r) => r ? (r.iptal ? 'Aktarım iptal edildi' : `Aktarım bitti: ${r.kopyalanan} dosya kopyalandı`) + (r.silinen ? `, ${r.silinen} telefondan silindi` : '') : 'Aktarım',
-  kayit_sil: (a, r) => r ? `${r.silinen} kayıt telefondan silindi` : 'Kayıt silme',
-  wifi_hazirla: (a, r) => r ? (r.durum === 'baglandi' ? `Wi-Fi'ye geçildi (${r.adres})` : 'Wi-Fi: telefon bir ağa bağlı değil') : "Wi-Fi'ye geçiş",
-  wifi_baglan: (a) => `Wi-Fi ile bağlanıldı (${a.adres})`,
-  wifi_kapat: () => "Wi-Fi kapatıldı, USB'ye dönüldü",
-  wifi_ayarlari: () => "Telefonun Wi-Fi ayarları açıldı",
-  paket_islem: (a, r) => (a.kaldir ? 'Paket kaldırma' : 'Paket geri yükleme') + (r ? `: ${r.basarili} başarılı` + (r.devre_disi.length ? `, ${r.devre_disi.length} devre dışı` : '') + (r.hatalar.length ? `, ${r.hatalar.length} hata` : '') : ''),
-  ayarlari_uygula: (a) => (a.temiz ? 'Kamera ayarları uygulandı' : 'Ayarlar varsayılana döndü'),
-  ana_ekrani_sifirla: () => 'Ana ekran sıfırlandı',
-  pil_sifirla: () => 'Pil istatistikleri sıfırlandı',
-  yeniden_baslat: () => 'Telefon yeniden başlatılıyor',
+  yayin_baslat: () => t('log.yayinBasladi'),
+  yayin_durdur: () => t('log.yayinDurdu'),
+  goruntu_penceresi_ac: () => t('log.ayriAcildi'),
+  ekran_gucu: (a) => t(a.acik ? 'log.ekranAcildi' : 'log.ekranKapandi'),
+  kamera_ac: (a) => t(a.kip === 'video' ? 'log.kameraVideo' : 'log.kameraFoto'),
+  kayit_aktar: (a, r) => r ? (r.iptal ? t('log.aktarimIptal') : t('log.aktarimBitti', { n: r.kopyalanan })) + (r.silinen ? t('log.aktarimSilinen', { n: r.silinen }) : '') : t('log.aktarim'),
+  kayit_sil: (a, r) => r ? t('log.kayitSilindi', { n: r.silinen }) : t('log.kayitSil'),
+  wifi_hazirla: (a, r) => r ? (r.durum === 'baglandi' ? t('log.wifiGecildi', { adres: r.adres }) : t('log.wifiAgYok')) : t('log.wifiGecis'),
+  wifi_baglan: (a) => t('log.wifiBaglandi', { adres: a.adres }),
+  wifi_kapat: () => t('log.wifiKapandi'),
+  wifi_ayarlari: () => t('log.wifiAyar'),
+  paket_islem: (a, r) => t(a.kaldir ? 'log.paketKaldir' : 'log.paketGeri') + (r ? t('log.paketSonuc', { n: r.basarili }) + (r.devre_disi.length ? t('log.paketDevreDisi', { n: r.devre_disi.length }) : '') + (r.hatalar.length ? t('log.paketHata', { n: r.hatalar.length }) : '') : ''),
+  ayarlari_uygula: (a) => t(a.temiz ? 'log.kameraAyar' : 'log.varsayilan'),
+  ana_ekrani_sifirla: () => t('log.anaEkran'),
+  pil_sifirla: () => t('log.pilSifir'),
+  yeniden_baslat: () => t('log.yenidenBaslat'),
 };
 const komutAdi = (cmd, a, r) => { try { return KOMUT_AD[cmd] ? KOMUT_AD[cmd](a || {}, r) : cmd; } catch { return cmd; } };
 
@@ -87,9 +88,9 @@ function gunluk(seviye, metin) {
 }
 function gunlukSatiri(g) {
   const d = document.createElement('div'); d.className = 'g-satir ' + g.seviye;
-  const t = document.createElement('time'); t.textContent = g.zaman.toLocaleTimeString('tr-TR');
+  const z = document.createElement('time'); z.textContent = saat(g.zaman);
   const s = document.createElement('span'); s.textContent = g.metin;
-  d.append(t, s); return d;
+  d.append(z, s); return d;
 }
 
 // ------------------------------------------------------------- bağlantı ve durum
@@ -102,13 +103,14 @@ function baglantiGoster() {
   const hazir = cihazListesi.filter((c) => c.durum === 'device');
   const izinBekleyen = cihazListesi.find((c) => c.durum === 'unauthorized');
   const el = $('cBaglanti');
-  let sinif, metin;
-  if (hazir.length) { sinif = 'ok'; metin = hazir.map((c) => (c.wifi ? 'Wi-Fi' : 'USB')).join(' + ') + ' ile bağlı'; }
-  else if (izinBekleyen) { sinif = 'warn'; metin = 'İzin bekleniyor'; }
-  else if (cihazListesi.length) { sinif = 'warn'; metin = 'Bağlanıyor (' + cihazListesi[0].durum + ')'; }
-  else { sinif = 'bad'; metin = 'Telefon bağlı değil'; }
+  // iz: dilden bağımsız durum; günlüğe yalnızca durum değişince yazılır (dil değişince değil)
+  let sinif, metin, iz;
+  if (hazir.length) { const yol = hazir.map((c) => (c.wifi ? 'Wi-Fi' : 'USB')).join(' + '); sinif = 'ok'; metin = t('baglanti.ileBagli', { yol }); iz = yol; }
+  else if (izinBekleyen) { sinif = 'warn'; metin = t('baglanti.izin'); iz = 'izin'; }
+  else if (cihazListesi.length) { sinif = 'warn'; metin = t('baglanti.baglaniyor', { durum: cihazListesi[0].durum }); iz = 'b:' + cihazListesi[0].durum; }
+  else { sinif = 'bad'; metin = t('genel.bagliDegil'); iz = 'yok'; }
   el.className = 'chip ' + sinif;
-  if (metin !== sonBaglanti) { gunluk(sinif === 'bad' ? 'uyari' : 'bilgi', metin); sonBaglanti = metin; }
+  if (iz !== sonBaglanti) { gunluk(sinif === 'bad' ? 'uyari' : 'bilgi', metin); sonBaglanti = iz; }
   el.innerHTML = '<i class="dot"></i><span></span>';
   el.querySelector('span').textContent = metin;
 
@@ -123,10 +125,8 @@ function baglantiGoster() {
   if (!hazir.length) bakimYuklendi = false;
   else if ($('p-bakim').classList.contains('active')) setTimeout(bakimAc, 0);
   if (!hazir.length) {
-    $('bosBaslik').textContent = izinBekleyen ? 'Telefonda izin ver' : 'Telefon bekleniyor';
-    $('bosMetin').textContent = izinBekleyen
-      ? 'Telefonun ekranında "USB hata ayıklamaya izin verilsin mi?" sorusuna "Her zaman izin ver" kutusunu işaretleyip onay ver.'
-      : 'Telefonu USB kablosuyla bağla. USB hata ayıklama açık olmalı.';
+    $('bosBaslik').textContent = t(izinBekleyen ? 'bos.izinBaslik' : 'bos.baslik');
+    $('bosMetin').textContent = t(izinBekleyen ? 'bos.izinMetin' : 'bos.metin');
     ['cBatarya', 'cSicaklik', 'cAlan', 'cModel'].forEach((id) => chip($(id), null));
     $('bant').hidden = true; kayitBas = null; kayitSayaci();
   } else if (!yayinIsteniyor && !yayinAcik && !ayriPencere && (GORUNTU_KIP || $('autoStart').checked)) {
@@ -147,19 +147,19 @@ async function durumYenile() {
 
 function durumGoster(d) {
   const b = d.batarya;
-  chip($('cBatarya'), b.seviye != null ? `Pil %${b.seviye}${b.sarj_oluyor ? ' · şarjda' : ''}` : null);
-  chip($('cSicaklik'), b.sicaklik != null ? `${b.sicaklik.toFixed(1)} °C` : null, 't-' + sicaklikSinifi(b.sicaklik));
-  chip($('cAlan'), d.bos_alan ? `${d.bos_alan} boş` + (d.kalan_kayit_sn != null ? ` · ≈ ${kalanYaz(d.kalan_kayit_sn)} video` : '') : null);
+  chip($('cBatarya'), b.seviye != null ? t('chip.pil', { s: b.seviye }) + (b.sarj_oluyor ? t('chip.sarjda') : '') : null);
+  chip($('cSicaklik'), b.sicaklik != null ? `${ondalik(b.sicaklik)} °C` : null, 't-' + sicaklikSinifi(b.sicaklik));
+  chip($('cAlan'), d.bos_alan ? t('chip.bos', { alan: d.bos_alan }) + (d.kalan_kayit_sn != null ? t('chip.video', { sure: kalanYaz(d.kalan_kayit_sn) }) : '') : null);
   chip($('cModel'), d.model ? `${d.model} · Android ${d.android || '?'}` : null, 'muted');
 
   $('kBatarya').textContent = b.seviye != null ? b.seviye + '%' : '–';
   const bar = $('kBataryaBar');
   bar.style.width = (b.seviye || 0) + '%';
   bar.style.background = b.seviye <= 15 ? 'var(--bad)' : b.seviye <= 30 ? 'var(--warn)' : 'var(--ok)';
-  $('kSarj').textContent = b.sarj_oluyor ? 'Şarj oluyor' : 'Pilden';
+  $('kSarj').textContent = t(b.sarj_oluyor ? 'bakim.sarjOluyor' : 'bakim.pilden');
   $('kKoruma').textContent = evetHayir(b.koruma);
   const ks = $('kSicaklik');
-  ks.textContent = b.sicaklik != null ? b.sicaklik.toFixed(1) + ' °C' : '–';
+  ks.textContent = b.sicaklik != null ? ondalik(b.sicaklik) + ' °C' : '–';
   ks.className = b.sicaklik != null ? sicaklikSinifi(b.sicaklik) : '';
   $('kModel').textContent = d.model || '–';
   $('kAndroid').textContent = d.android || '–';
@@ -201,17 +201,25 @@ function yeniDecoder() {
   });
 }
 
-function ortu(metin, buton = true, butonMetni = 'Canlı görüntüyü başlat') {
-  $('overlay').hidden = false; $('overlay').classList.toggle('ayrik', ayriPencere); $('ovText').textContent = metin;
-  $('ovStart').hidden = !buton; $('ovStart').textContent = butonMetni;
+// metin: sözlük anahtarı ya da metni üreten işlev (dil değişince yeniden yazılabilsin diye)
+let sonOrtu = null;
+function ortu(metin, buton = true, butonAnahtar = 'ortu.baslat') {
+  sonOrtu = { metin, butonAnahtar };
+  $('overlay').hidden = false; $('overlay').classList.toggle('ayrik', ayriPencere);
+  $('ovStart').hidden = !buton; ortuMetni();
+}
+function ortuMetni() {
+  if (!sonOrtu) return;
+  $('ovText').textContent = typeof sonOrtu.metin === 'function' ? sonOrtu.metin() : t(sonOrtu.metin);
+  $('ovStart').textContent = t(sonOrtu.butonAnahtar);
 }
 
 async function yayinBaslat() {
   yayinIsteniyor = true;
   clearTimeout(yenidenDeneme);
-  if (!('VideoDecoder' in window)) { ortu('Bu sistemde WebCodecs yok, görüntü çözülemiyor.', false); return; }
+  if (!('VideoDecoder' in window)) { ortu('ortu.webcodecs', false); return; }
   const no = ++oturumNo;
-  ortu('Bağlanıyor…', false);
+  ortu('ortu.baglaniyor', false);
   mesaj('');
   let config = null, kareBekle = true, hazir = false;
   const kanal = new Channel();
@@ -259,7 +267,8 @@ async function yayinBaslat() {
     if ($('screenOff').checked) setTimeout(() => invoke('ekran_gucu', { acik: false }).catch(() => {}), 1200);
   } catch (e) {
     if (no !== oturumNo) return;
-    ortu('Başlatılamadı: ' + e + (hazirMi() ? '\nTekrar deneniyor…' : ''), !hazirMi());
+    const tekrar = hazirMi();
+    ortu(() => t('ortu.baslatilamadi', { hata: e }) + (tekrar ? '\n' + t('ortu.tekrar') : ''), !tekrar);
     if (hazirMi()) yenidenDeneme = setTimeout(() => yayinIsteniyor && yayinBaslat(), 3000);
   }
 }
@@ -270,10 +279,10 @@ async function yayinBitti(no, sebep) {
   $('live').classList.remove('on'); $('fps').classList.remove('on');
   await invoke('yayin_durdur').catch(() => {});
   if (yayinIsteniyor && hazirMi()) {
-    ortu('Bağlantı koptu (' + sebep + '), yeniden bağlanıyor…', false);
+    ortu(() => t('ortu.koptu', { sebep }), false);
     yenidenDeneme = setTimeout(() => yayinIsteniyor && yayinBaslat(), 2000);
   } else {
-    ortu('Canlı görüntü kapalı');
+    ortu('ortu.kapali');
   }
 }
 
@@ -283,13 +292,13 @@ async function yayinDurdur() {
   clearTimeout(yenidenDeneme);
   $('live').classList.remove('on'); $('fps').classList.remove('on');
   await invoke('yayin_durdur').catch(() => {});
-  ortu('Canlı görüntü kapalı');
+  ortu('ortu.kapali');
 }
 
 setInterval(() => {
-  const t = performance.now();
-  $('fps').textContent = Math.round(kareSayisi * 1000 / (t - fpsZaman)) + ' fps · ' + videoW + '×' + videoH;
-  kareSayisi = 0; fpsZaman = t;
+  const simdi = performance.now();
+  $('fps').textContent = Math.round(kareSayisi * 1000 / (simdi - fpsZaman)) + ' fps · ' + videoW + '×' + videoH;
+  kareSayisi = 0; fpsZaman = simdi;
 }, 1000);
 
 // ------------------------------------------------------------- dokunma
@@ -345,7 +354,7 @@ async function ayriPencereAc() {
   yayinIsteniyor = false; yayinAcik = false; oturumNo++;
   clearTimeout(yenidenDeneme);
   $('live').classList.remove('on'); $('fps').classList.remove('on');
-  ortu('Görüntü ayrı pencerede', true, 'Geri getir');
+  ortu('ortu.ayrik', true, 'ortu.geriGetir');
   await invoke('yayin_durdur').catch(() => {});
   try {
     await invoke('goruntu_penceresi_ac', { konum: ayar.al('goruntuKonum', null), ustte: ayar.al('goruntuUstte', false) });
@@ -357,7 +366,7 @@ async function ayriPencereAc() {
 const geriGetir = () => invoke('goruntu_penceresi_kapat').catch(() => {});
 function ayriDurum() {
   $('btnAyir').hidden = ayriPencere;
-  $('btnStart').textContent = ayriPencere ? 'Geri getir' : 'Başlat';
+  $('btnStart').textContent = t(ayriPencere ? 'ortu.geriGetir' : 'canli.baslat');
 }
 $('btnAyir').onclick = ayriPencereAc;
 
@@ -365,8 +374,8 @@ if (!GORUNTU_KIP) {
   listen('goruntu_kapandi', () => {
     if (!ayriPencere) return;
     ayriPencere = false; ayriDurum();
-    gunluk('bilgi', 'Görüntü ana pencereye döndü');
-    if (geriDonunceBaslat && hazirMi()) yayinBaslat(); else ortu('Canlı görüntü kapalı');
+    gunluk('bilgi', t('log.geriDondu'));
+    if (geriDonunceBaslat && hazirMi()) yayinBaslat(); else ortu('ortu.kapali');
     geriDonunceBaslat = true;
   });
   listen('durum_iste', () => hazirMi() && durumYenile());
@@ -393,9 +402,11 @@ if (!GORUNTU_KIP) {
   let ustte = ayar.al('goruntuUstte', false);
   const ustteGoster = () => {
     $('gUstte').classList.toggle('on', ustte);
-    $('gUstte').title = ustte ? 'Her zaman üstte: açık' : 'Her zaman üstte: kapalı';
+    $('gUstte').title = t(ustte ? 'goruntu.ustteAcik' : 'goruntu.ustteKapali');
+    $('gUstte').setAttribute('aria-label', $('gUstte').title);
   };
   ustteGoster();
+  dilDinle(ustteGoster);
   $('gUstte').onclick = async () => {
     try { await PENCERE.setAlwaysOnTop(!ustte); ustte = !ustte; ayar.koy('goruntuUstte', ustte); ustteGoster(); }
     catch (e) { console.warn('üstte', e); }
@@ -453,14 +464,14 @@ function wifiGuncelle() {
   const kab = cihazListesi.find((c) => c.durum === 'device' && c.wifi);
   const d = $('bagDurum');
   d.classList.toggle('wifi', !!kab);
-  d.textContent = usb && kab ? `USB + Wi-Fi (${kab.seri}) · kablo çıkarılabilir` : kab ? `Wi-Fi ile bağlı (${kab.seri})` : usb ? 'USB ile bağlı' : '';
+  d.textContent = usb && kab ? t('wifi.durumIkisi', { seri: kab.seri }) : kab ? t('wifi.durumWifi', { seri: kab.seri }) : usb ? t('wifi.durumUsb') : '';
   $('btnWifi').disabled = wifiMesgul || !usb || !!kab;
   $('btnWifiKapat').disabled = wifiMesgul || !(kab || telefonWifi);
   $('btnWifiAyar').disabled = wifiMesgul || !(usb || kab);
   const a = wifiAdres();
   $('btnWifiBaglan').hidden = hazirMi() || !a;
   $('btnWifiBaglan').disabled = wifiMesgul;
-  if (a) $('btnWifiBaglan').textContent = `Wi-Fi ile bağlan (${a})`;
+  $('btnWifiBaglan').textContent = a ? t('wifi.baglanAdres', { adres: a }) : t('wifi.baglan');
 }
 
 async function wifiIs(is) {
@@ -469,7 +480,7 @@ async function wifiIs(is) {
 }
 
 $('btnWifi').onclick = () => wifiIs(async () => {
-  mesaj('Wi-Fi hazırlanıyor… (adb bir an kopup geri gelebilir)');
+  mesaj(t('wifi.hazirlaniyor'));
   try {
     const r = await invoke('wifi_hazirla');
     if (r.durum === 'baglandi') ayar.koy('wifiAdres', r.adres);
@@ -478,7 +489,7 @@ $('btnWifi').onclick = () => wifiIs(async () => {
 });
 
 $('btnWifiKapat').onclick = () => wifiIs(async () => {
-  mesaj('Wi-Fi kapatılıyor…');
+  mesaj(t('wifi.kapatiliyor'));
   try { mesaj(await invoke('wifi_kapat')); ayar.koy('wifiAdres', null); telefonWifi = false; }
   catch (e) { mesaj(String(e), true); }
 });
@@ -488,7 +499,7 @@ $('btnWifiAyar').onclick = () => invoke('wifi_ayarlari').catch((e) => mesaj(Stri
 async function wifiBaglan(sessiz) {
   const a = wifiAdres(); if (!a) return;
   const n = $('wifiNot'); n.classList.remove('err');
-  if (!sessiz) n.textContent = 'Bağlanıyor…';
+  if (!sessiz) n.textContent = t('ortu.baglaniyor');
   await wifiIs(async () => {
     try { await invoke('wifi_baglan', { adres: a }); n.textContent = ''; }
     catch (e) { if (!sessiz) { n.textContent = String(e); n.classList.add('err'); } }
@@ -497,7 +508,7 @@ async function wifiBaglan(sessiz) {
 $('btnWifiBaglan').onclick = () => wifiBaglan(false);
 
 // ------------------------------------------------------------- onay penceresi
-function onayla(baslik, metin, tamam = 'Tamam') {
+function onayla(baslik, metin, tamam = t('genel.tamam')) {
   return new Promise((coz) => {
     $('mBaslik').textContent = baslik; $('mMetin').textContent = metin; $('mTamam').textContent = tamam;
     $('modal').hidden = false; $('mVazgec').focus();
@@ -511,10 +522,17 @@ function onayla(baslik, metin, tamam = 'Tamam') {
 
 // ------------------------------------------------------------- kayıtlar
 let kayitlar = [], secili = new Set(), kayitYuklendi = false, aktariliyor = false;
-const insan = (b) => b >= 1e9 ? (b / 1e9).toFixed(1) + ' GB' : b >= 1e6 ? Math.round(b / 1e6) + ' MB' : b > 0 ? Math.max(1, Math.round(b / 1e3)) + ' KB' : '0 KB';
-const sureYaz = (s) => s >= 3600 ? Math.floor(s / 3600) + ' sa ' + Math.round(s % 3600 / 60) + ' dk' : s >= 60 ? Math.floor(s / 60) + ' dk ' + Math.round(s % 60) + ' sn' : Math.round(s) + ' sn';
+const insan = (b) => b >= 1e9 ? ondalik(b / 1e9) + ' GB' : b >= 1e6 ? Math.round(b / 1e6) + ' MB' : b > 0 ? Math.max(1, Math.round(b / 1e3)) + ' KB' : '0 KB';
+const sureYaz = (s) => s >= 3600 ? t('sure.sa', { n: Math.floor(s / 3600) }) + ' ' + t('sure.dk', { n: Math.round(s % 3600 / 60) })
+  : s >= 60 ? t('sure.dk', { n: Math.floor(s / 60) }) + ' ' + t('sure.sn', { n: Math.round(s % 60) }) : t('sure.sn', { n: Math.round(s) });
+// pil raporundaki uzun süreler: "20 sa 44 dk 36 sn"
+const uzunSure = (sn) => {
+  const p = [[86400, 'sure.gun'], [3600, 'sure.sa'], [60, 'sure.dk'], [1, 'sure.sn']]
+    .map(([b, k]) => { const n = Math.floor(sn / b); sn %= b; return n ? t(k, { n }) : ''; }).filter(Boolean);
+  return p.length ? p.join(' ') : t('sure.sn', { n: 0 });
+};
 const kmsg = (t, hata) => { const m = $('kMsg'); m.textContent = t || ''; m.classList.toggle('err', !!hata); };
-const gunAdi = (g) => { const d = new Date(g + 'T12:00:00'); return isNaN(d) ? g : d.toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', year: 'numeric', weekday: 'long' }); };
+const gunAdi = (g) => { const d = new Date(g + 'T12:00:00'); return isNaN(d) ? g : gunYaz(d); };
 
 async function kayitYenile() {
   if (aktariliyor) return;
@@ -533,9 +551,9 @@ function kayitCiz() {
   const top = (l) => l.reduce((s, k) => s + k.boyut, 0);
   const yeni = kayitlar.filter((k) => !k.aktarildi);
   const vid = kayitlar.filter((k) => k.video).length;
-  $('oTel').textContent = kayitlar.length + ' dosya';
-  $('oTelAlt').textContent = insan(top(kayitlar)) + ' · ' + vid + ' video, ' + (kayitlar.length - vid) + ' fotoğraf';
-  $('oYeni').textContent = yeni.length ? yeni.length + ' dosya' : 'Hepsi PC\'de ✓';
+  $('oTel').textContent = t('kayit.nDosya', { n: kayitlar.length });
+  $('oTelAlt').textContent = t('kayit.ozetAlt', { boyut: insan(top(kayitlar)), v: vid, f: kayitlar.length - vid });
+  $('oYeni').textContent = yeni.length ? t('kayit.nDosya', { n: yeni.length }) : t('kayit.hepsiPcde');
   $('oYeniAlt').textContent = yeni.length ? insan(top(yeni)) : '';
 
   const g = $('kayitGovde'); g.textContent = '';
@@ -552,14 +570,14 @@ function kayitCiz() {
     cb.onchange = () => { cb.checked ? secili.add(k.ad) : secili.delete(k.ad); seciliGuncelle(); };
     c0.append(cb);
     const c1 = tr.insertCell(); const ad = document.createElement('div'); ad.className = 'ad';
-    const tur = document.createElement('span'); tur.className = 'tur' + (k.video ? ' v' : ''); tur.textContent = k.video ? 'VİDEO' : 'FOTO';
+    const tur = document.createElement('span'); tur.className = 'tur' + (k.video ? ' v' : ''); tur.textContent = t(k.video ? 'kayit.video' : 'kayit.foto');
     ad.append(tur, document.createTextNode(k.ad)); c1.append(ad);
     const c2 = tr.insertCell(); c2.className = 'r'; c2.textContent = insan(k.boyut);
-    tr.insertCell().textContent = new Date(k.zaman * 1000).toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' });
-    const c4 = tr.insertCell(); c4.className = k.aktarildi ? 'durum-ok' : 'durum-yok'; c4.textContent = k.aktarildi ? '✓ PC\'de' : 'Yalnız telefonda';
+    tr.insertCell().textContent = saat(k.zaman * 1000, false);
+    const c4 = tr.insertCell(); c4.className = k.aktarildi ? 'durum-ok' : 'durum-yok'; c4.textContent = t(k.aktarildi ? 'kayit.pcde' : 'kayit.yalnizTel');
     const c5 = tr.insertCell();
     if (k.aktarildi) {
-      const b = document.createElement('button'); b.className = 'link'; b.textContent = 'Göster';
+      const b = document.createElement('button'); b.className = 'link'; b.textContent = t('kayit.goster');
       b.onclick = () => invoke('klasor_ac', { gun: k.gun, ad: k.ad }).catch((e) => kmsg(String(e), true));
       c5.append(b);
     }
@@ -574,9 +592,9 @@ function seciliGuncelle() {
   $('hepsi').indeterminate = s.length > 0 && s.length < kayitlar.length;
   const silinebilir = s.filter((k) => k.aktarildi);
   $('btnSil').disabled = aktariliyor || silinebilir.length === 0;
-  $('btnSil').textContent = silinebilir.length ? `Seçilenleri telefondan sil (${silinebilir.length})` : 'Seçilenleri telefondan sil';
+  $('btnSil').textContent = silinebilir.length ? t('kayit.silN', { n: silinebilir.length }) : t('kayit.sil');
   const yeni = (s.length ? s : kayitlar).filter((k) => !k.aktarildi);
-  $('btnAktar').textContent = s.length ? (yeni.length ? `Seçilenleri aktar (${yeni.length})` : 'Seçilenler zaten PC\'de') : 'Yenileri PC\'ye aktar';
+  $('btnAktar').textContent = s.length ? (yeni.length ? t('kayit.aktarSecili', { n: yeni.length }) : t('kayit.seciliPcde')) : t('kayit.aktarYeni');
   $('btnAktar').disabled = aktariliyor || (yeni.length === 0 && !(s.length && $('aktarSil').checked));
 }
 
@@ -593,41 +611,38 @@ $('btnAktar').onclick = async () => {
   const sil = $('aktarSil').checked;
   if (sil) {
     const tum = hedef.length;
-    const ok = await onayla('Aktarıp telefondan silinsin mi?',
-      `${yeni.length} dosya (${insan(yeni.reduce((a, k) => a + k.boyut, 0))}) PC'ye kopyalanacak.\n` +
-      `Ardından PC'deki kopyasının boyutu doğrulanan ${tum} dosyaya kadar telefondan kalıcı olarak silinecek.\n` +
-      `Kopyalanamayan ya da doğrulanamayan dosyalar telefonda kalır.`, 'Aktar ve sil');
+    const ok = await onayla(t('kayit.aktarSilBaslik'),
+      t('kayit.aktarSilMetin', { n: yeni.length, boyut: insan(yeni.reduce((a, k) => a + k.boyut, 0)), tum }), t('kayit.aktarSilTamam'));
     if (!ok) return;
   }
   aktariliyor = true; seciliGuncelle(); kmsg('');
   $('ilerleme').hidden = false; $('btnIptal').disabled = false;
-  $('iDosya').textContent = 'Hazırlanıyor…'; $('iSayi').textContent = ''; $('iToplam').textContent = ''; $('iHiz').textContent = '';
+  $('iDosya').textContent = t('kayit.hazirlaniyor'); $('iSayi').textContent = ''; $('iToplam').textContent = ''; $('iHiz').textContent = '';
   $('iBarDosya').style.width = '0'; $('iBarToplam').style.width = '0';
   try {
     const r = await invoke('kayit_aktar', { adlar: s.length ? s.map((k) => k.ad) : null, sil });
     const parca = [];
-    if (r.kopyalanan) parca.push(`${r.kopyalanan} dosya kopyalandı (${insan(r.bayt)}, ${sureYaz(r.sure)})`);
-    else if (!r.iptal) parca.push('Kopyalanacak yeni dosya yoktu');
-    if (sil) parca.push(`${r.silinen} dosya telefondan silindi`);
-    if (r.iptal) parca.push('Aktarım iptal edildi, yarım kalan dosya silindi');
+    if (r.kopyalanan) parca.push(t('kayit.kopyalandi', { n: r.kopyalanan, boyut: insan(r.bayt), sure: sureYaz(r.sure) }));
+    else if (!r.iptal) parca.push(t('kayit.yeniYok'));
+    if (sil) parca.push(t('kayit.silindi', { n: r.silinen }));
+    if (r.iptal) parca.push(t('kayit.iptalEdildi'));
     kmsg(parca.join(' · ') + (r.hatalar.length ? '\n' + r.hatalar.join('\n') : ''), r.hatalar.length > 0);
   } catch (e) { kmsg(String(e), true); }
   aktariliyor = false; $('ilerleme').hidden = true; secili.clear();
   kayitYenile(); durumYenile();
 };
 
-$('btnIptal').onclick = () => { $('btnIptal').disabled = true; $('iDosya').textContent = 'İptal ediliyor…'; invoke('aktarim_iptal'); };
+$('btnIptal').onclick = () => { $('btnIptal').disabled = true; $('iDosya').textContent = t('kayit.iptalEdiliyor'); invoke('aktarim_iptal'); };
 
 $('btnSil').onclick = async () => {
   const l = kayitlar.filter((k) => secili.has(k.ad) && k.aktarildi);
   if (!l.length) return;
-  const ok = await onayla('Telefondan silinsin mi?',
-    `${l.length} dosya (${insan(l.reduce((a, k) => a + k.boyut, 0))}) telefondan kalıcı olarak silinecek. Bu geri alınamaz.\n\n` +
-    `Silmeden hemen önce her dosyanın PC'deki kopyası boyutuyla yeniden doğrulanır; doğrulanamayan dosyaya dokunulmaz.`, 'Telefondan sil');
+  const ok = await onayla(t('kayit.silBaslik'),
+    t('kayit.silMetin', { n: l.length, boyut: insan(l.reduce((a, k) => a + k.boyut, 0)) }), t('kayit.silTamam'));
   if (!ok) return;
   try {
     const r = await invoke('kayit_sil', { adlar: l.map((k) => k.ad) });
-    kmsg(`${r.silinen} dosya telefondan silindi` + (r.hatalar.length ? '\n' + r.hatalar.join('\n') : ''), r.hatalar.length > 0);
+    kmsg(t('kayit.silindi', { n: r.silinen }) + (r.hatalar.length ? '\n' + r.hatalar.join('\n') : ''), r.hatalar.length > 0);
   } catch (e) { kmsg(String(e), true); }
   secili.clear(); kayitYenile(); durumYenile();
 };
@@ -640,14 +655,13 @@ listen('aktarim', (e) => {
   $('iBarToplam').style.width = (p.toplam_boyut ? 100 * p.toplam_bayt / p.toplam_boyut : 0) + '%';
   $('iToplam').textContent = `${insan(p.toplam_bayt)} / ${insan(p.toplam_boyut)}`;
   const kalan = p.hiz > 0 ? (p.toplam_boyut - p.toplam_bayt) / p.hiz : 0;
-  $('iHiz').textContent = p.hiz > 0 ? `${(p.hiz / 1e6).toFixed(1)} MB/sn · ${sureYaz(kalan)} kaldı` : '';
+  $('iHiz').textContent = p.hiz > 0 ? t('kayit.hiz', { hiz: ondalik(p.hiz / 1e6), kalan: sureYaz(kalan) }) : '';
 });
 
 // ------------------------------------------------------------- bakım
 let bakim = null, bakimYuklendi = false, bakimMesgul = false;
 const acikGruplar = new Set();
 const bmsg = (id, t, hata) => { const m = $(id); m.textContent = t || ''; m.classList.toggle('err', !!hata); };
-const DURUM_AD = { kaldirildi: 'Kaldırıldı', devre_disi: 'Devre dışı', yuklu: 'Yüklü', yok: 'Bu telefonda yok' };
 const temiz = (p) => p.durum === 'kaldirildi' || p.durum === 'devre_disi';
 
 function bakimDugmeleri() {
@@ -679,7 +693,7 @@ function bakimCiz() {
   const kd = tum.filter((p) => p.durum === 'devre_disi').length;
   const k = tum.filter(temiz).length, y = tum.filter((p) => p.durum === 'yuklu').length;
   const yok = tum.length - k - y;
-  $('tOzet').textContent = `${k - kd} kaldırıldı` + (kd ? ` · ${kd} devre dışı` : '') + ` · ${y} yüklü` + (yok ? ` · ${yok} bu telefonda yok` : '');
+  $('tOzet').textContent = t('bakim.tOzet', { k: k - kd }) + (kd ? t('bakim.tOzetDevreDisi', { n: kd }) : '') + t('bakim.tOzetYuklu', { n: y }) + (yok ? t('bakim.tOzetYok', { n: yok }) : '');
   const kap = $('gruplar');
   kap.textContent = '';
   for (const g of bakim.gruplar) {
@@ -688,28 +702,28 @@ function bakimCiz() {
     d.className = 'grup'; d.open = acikGruplar.has(g.ad);
     d.addEventListener('toggle', () => (d.open ? acikGruplar.add(g.ad) : acikGruplar.delete(g.ad)));
     const sum = document.createElement('summary');
-    const ad = document.createElement('span'); ad.className = 'gad'; ad.textContent = g.ad;
+    const ad = document.createElement('span'); ad.className = 'gad'; ad.textContent = yerelAlan(g, 'ad');
     const say = document.createElement('span'); say.className = 'say';
-    say.textContent = s.n ? `${s.k} / ${s.n} temiz` : 'bu telefonda yok';
+    say.textContent = s.n ? t('bakim.grupTemiz', { k: s.k, n: s.n }) : t('bakim.grupYok');
     say.classList.toggle('ok', s.n > 0 && s.k === s.n);
     sum.append(ad, say);
     const kalan = g.paketler.filter((p) => p.durum === 'yuklu').map((p) => p.ad);
     const geri = g.paketler.filter(temiz).map((p) => p.ad);
     const gb = document.createElement('button');
     gb.className = 'btn kucuk';
-    gb.textContent = kalan.length ? 'Grubu kaldır' : 'Grubu geri yükle';
+    gb.textContent = t(kalan.length ? 'bakim.grupKaldir' : 'bakim.grupGeri');
     gb.disabled = bakimMesgul || (!kalan.length && !geri.length);
-    gb.onclick = (e) => { e.preventDefault(); paketIslem(kalan.length ? kalan : geri, kalan.length > 0, g.ad); };
+    gb.onclick = (e) => { e.preventDefault(); paketIslem(kalan.length ? kalan : geri, kalan.length > 0, yerelAlan(g, 'ad')); };
     sum.append(gb);
     const liste = document.createElement('div'); liste.className = 'paketler';
     for (const p of g.paketler) {
       const r = document.createElement('div'); r.className = 'pk';
       const c = document.createElement('code'); c.textContent = p.ad; c.title = p.ad;
-      const pill = document.createElement('span'); pill.className = 'pill ' + p.durum; pill.textContent = DURUM_AD[p.durum];
+      const pill = document.createElement('span'); pill.className = 'pill ' + p.durum; pill.textContent = t('paket.' + p.durum);
       r.append(c, pill);
       if (p.durum !== 'yok') {
         const b = document.createElement('button'); b.className = 'link';
-        b.textContent = p.durum === 'yuklu' ? 'Kaldır' : 'Geri yükle';
+        b.textContent = t(p.durum === 'yuklu' ? 'bakim.kaldir' : 'bakim.geriYukle');
         b.disabled = bakimMesgul;
         b.onclick = () => paketIslem([p.ad], p.durum === 'yuklu');
         r.append(b);
@@ -734,40 +748,40 @@ function bakimCiz() {
     tr.append(...tds); govde.append(tr);
     toplam++; if (simdi === kamera) uygun++;
   };
-  const ac = (v) => (v == null ? null : v ? 'Açık' : 'Kapalı');
+  const ACIK = t('genel.acik'), KAPALI = t('genel.kapali');
+  const ac = (v) => (v == null ? null : v ? ACIK : KAPALI);
   const o = bakim.ozel;
-  satir('Uçak modu', ac(o.ucak), 'Açık', 'Kapalı');
-  satir('Wi-Fi', ac(o.wifi), 'Kapalı', 'Açık');
-  satir('Bluetooth', ac(o.bluetooth), 'Kapalı', 'Açık');
-  satir('Karanlık mod', ac(o.gece), 'Açık', 'Kapalı');
-  satir('Kameranın konum izni', o.kamera_konum == null ? 'Kapalı' : ac(o.kamera_konum), 'Kapalı', 'Sorar');
+  satir(t('bakim.ucak'), ac(o.ucak), ACIK, KAPALI);
+  satir('Wi-Fi', ac(o.wifi), KAPALI, ACIK);
+  satir(t('ayar.bluetooth'), ac(o.bluetooth), KAPALI, ACIK);
+  satir(t('ayar.karanlik'), ac(o.gece), ACIK, KAPALI);
+  satir(t('ayar.kameraKonum'), o.kamera_konum == null ? KAPALI : ac(o.kamera_konum), KAPALI, t('genel.sorar'));
   for (const a of bakim.ayarlar) {
     const say = /scale$/.test(a.anahtar);
-    const yaz = (v) => (v == null ? null : say ? v.replace(/\.0$/, '') + '×' : v === '0' ? 'Kapalı' : 'Açık');
-    satir(a.aciklama, yaz(a.deger), yaz(a.temiz), yaz(a.varsayilan));
+    const yaz = (v) => (v == null ? null : say ? sayi(Number(v)) + '×' : v === '0' ? KAPALI : ACIK);
+    satir(yerelAlan(a, 'aciklama'), yaz(a.deger), yaz(a.temiz), yaz(a.varsayilan));
   }
-  $('aOzet').textContent = `${uygun} / ${toplam} kamera ayarında`;
+  $('aOzet').textContent = t('bakim.aOzet', { u: uygun, n: toplam });
   bakimDugmeleri();
 }
 
 async function paketIslem(paketler, kaldir, grupAdi) {
   if (!paketler.length) return;
   if (paketler.length > 1) {
-    const ne = grupAdi ? `"${grupAdi}" grubundaki ${paketler.length} paket` : `${paketler.length} paket`;
-    const ok = await onayla(kaldir ? 'Paketler kaldırılsın mı?' : 'Paketler geri yüklensin mi?',
-      kaldir ? `${ne} bu kullanıcı için kaldırılacak. İstediğin an geri yükleyebilirsin.`
-             : `${ne} geri yüklenecek. Telefon internete çıkarsa bunlar yeniden güncelleme ve bildirim gönderebilir.`,
-      kaldir ? 'Kaldır' : 'Geri yükle');
+    const ne = grupAdi ? t('paket.grupNe', { grup: grupAdi, n: paketler.length }) : t('paket.ne', { n: paketler.length });
+    const ok = await onayla(t(kaldir ? 'paket.kaldirBaslik' : 'paket.geriBaslik'),
+      t(kaldir ? 'paket.kaldirMetin' : 'paket.geriMetin', { ne }),
+      t(kaldir ? 'bakim.kaldir' : 'bakim.geriYukle'));
     if (!ok) return;
   }
   await bakimIs(async () => {
     bmsg('bMsg', '');
     $('bIlerleme').hidden = false; $('bBar').style.width = '0%';
-    $('bPaket').textContent = kaldir ? 'Kaldırılıyor…' : 'Geri yükleniyor…'; $('bSayi').textContent = `0 / ${paketler.length}`;
+    $('bPaket').textContent = t(kaldir ? 'paket.kaldiriliyor' : 'paket.geriYukleniyor'); $('bSayi').textContent = `0 / ${paketler.length}`;
     try {
       const r = await invoke('paket_islem', { paketler, kaldir });
-      bmsg('bMsg', `${r.basarili} / ${paketler.length} paket ${kaldir ? 'kaldırıldı' : 'geri yüklendi'}` +
-        (r.devre_disi.length ? `\n${r.devre_disi.length} paket korumalı olduğu için kaldırılamadı, devre dışı bırakıldı (çalışmaz): ${r.devre_disi.join(', ')}` : '') +
+      bmsg('bMsg', t(kaldir ? 'paket.sonucKaldir' : 'paket.sonucGeri', { b: r.basarili, n: paketler.length }) +
+        (r.devre_disi.length ? '\n' + t('paket.devreDisiNot', { n: r.devre_disi.length, liste: r.devre_disi.join(', ') }) : '') +
         (r.hatalar.length ? '\n' + r.hatalar.join('\n') : ''), r.hatalar.length > 0);
     } catch (e) { bmsg('bMsg', String(e), true); }
     $('bIlerleme').hidden = true;
@@ -787,82 +801,82 @@ $('btnHepsiKaldir').onclick = () => paketIslem(bakim.gruplar.flatMap((g) => g.pa
 $('btnHepsiGeri').onclick = () => paketIslem(bakim.gruplar.flatMap((g) => g.paketler).filter(temiz).map((p) => p.ad), false);
 
 $('btnKameraAyar').onclick = async () => {
-  const ok = await onayla('Kamera ayarları uygulansın mı?',
-    'Uçak modu açılır; Wi-Fi, Bluetooth, mobil veri ve konum kapanır; karanlık mod açılır, animasyonlar hızlanır, titreşim kapanır, otomatik saat kapanır ve kameranın konum izni alınır.\n\nWi-Fi ile bağlıysan bağlantı kopar.', 'Uygula');
+  const ok = await onayla(t('ayar.kameraBaslik'), t('ayar.kameraMetin'), t('ayar.uygula'));
   if (!ok) return;
   bakimIs(async () => {
-    try { await invoke('ayarlari_uygula', { temiz: true }); bmsg('aMsg', 'Kamera ayarları uygulandı. Saati telefonda bir kez kontrol et (otomatik saat kapalı).'); }
+    try { await invoke('ayarlari_uygula', { temiz: true }); bmsg('aMsg', t('ayar.kameraTamam')); }
     catch (e) { bmsg('aMsg', String(e), true); }
     await bakimYenile(); durumYenile();
   });
 };
 $('btnVarsayilan').onclick = async () => {
-  const ok = await onayla('Ayarlar varsayılana dönsün mü?',
-    'Uçak modu kapanır; Wi-Fi ve Bluetooth açılır, animasyonlar ve titreşim eski haline döner.\n\nTelefon kayıtlı bir Wi-Fi ağına ya da SIM ile mobil veriye bağlanabilir, yani internete çıkabilir.', 'Varsayılana dön');
+  const ok = await onayla(t('ayar.varsayilanBaslik'), t('ayar.varsayilanMetin'), t('bakim.varsayilanaDon'));
   if (!ok) return;
   bakimIs(async () => {
-    try { await invoke('ayarlari_uygula', { temiz: false }); bmsg('aMsg', 'Ayarlar varsayılana döndü.'); }
+    try { await invoke('ayarlari_uygula', { temiz: false }); bmsg('aMsg', t('ayar.varsayilanTamam')); }
     catch (e) { bmsg('aMsg', String(e), true); }
     await bakimYenile(); durumYenile();
   });
 };
 $('btnAnaEkran').onclick = async () => {
-  const ok = await onayla('Ana ekran sıfırlansın mı?',
-    'Boş kalan uygulama simgeleri (TikTok, Lazada…) temizlenir. Ana ekrandaki simge düzeni ve klasörler de varsayılana döner.', 'Sıfırla');
+  const ok = await onayla(t('ayar.anaEkranBaslik'), t('ayar.anaEkranMetin'), t('ayar.sifirla'));
   if (!ok) return;
   bakimIs(async () => {
-    try { await invoke('ana_ekrani_sifirla'); bmsg('aMsg', 'Ana ekran sıfırlandı.'); }
+    try { await invoke('ana_ekrani_sifirla'); bmsg('aMsg', t('ayar.anaEkranTamam')); }
     catch (e) { bmsg('aMsg', String(e), true); }
   });
 };
 $('btnYenidenBaslat').onclick = async () => {
-  const ok = await onayla('Telefon yeniden başlatılsın mı?',
-    'Canlı görüntü durur. Telefon açılınca Capone onu kendiliğinden yeniden bulur (Wi-Fi bağlantısı için bir kez USB gerekir).', 'Yeniden başlat');
+  const ok = await onayla(t('ayar.yenidenBaslik'), t('ayar.yenidenMetin'), t('ayar.yenidenTamam'));
   if (!ok) return;
   bakimIs(async () => {
-    try { await invoke('yeniden_baslat'); bmsg('aMsg', 'Telefon yeniden başlatılıyor…'); }
+    try { await invoke('yeniden_baslat'); bmsg('aMsg', t('ayar.yenidenBasliyor')); }
     catch (e) { bmsg('aMsg', String(e), true); }
   });
 };
 
 // pil
 async function pilRaporu() {
-  bmsg('pMsg', 'Rapor okunuyor…');
+  bmsg('pMsg', t('bakim.raporOkunuyor'));
   try {
-    const r = await invoke('pil_raporu');
-    const s = r.saglik;
-    $('pSaglik').textContent = s.asoc != null ? s.asoc + '%' : s.seviye != null ? s.seviye + '%' : '–';
-    $('pSaglikAlt').textContent = s.asoc != null ? 'pil sağlığı (Samsung tahmini)' : 'şarj seviyesi';
-    $('pDurum').textContent = s.durum || '–';
-    $('pVoltaj').textContent = s.voltaj != null ? (s.voltaj / 1000).toFixed(2) + ' V' : '–';
-    $('pKapasite').textContent = r.kapasite ? r.kapasite + ' mAh' : '–';
-    $('pOgrenilen').textContent = s.ogrenilen_max ? (s.ogrenilen_min && s.ogrenilen_min !== s.ogrenilen_max ? `${s.ogrenilen_min}–${s.ogrenilen_max}` : s.ogrenilen_max) + ' mAh' : '–';
-    $('pSure').textContent = r.pilde || '–';
-    $('pEkranKapali').textContent = r.ekran_kapali || '–';
-    $('pHarcanan').textContent = r.bosalma != null
-      ? `${r.bosalma} mAh` + (r.ekran_kapali_bosalma != null ? ` (ekran kapalı ${r.ekran_kapali_bosalma}, açık ${r.ekran_acik_bosalma ?? '?'})` : '')
-      : '–';
-    const t = $('tuketim'); t.textContent = '';
-    const liste = r.uygulamalar.filter((k) => k.mah >= 0.1).slice(0, 8);
-    const max = Math.max(...liste.map((k) => k.mah), 1);
-    if (!liste.length) { const p = document.createElement('div'); p.className = 'bos-not'; p.textContent = 'Henüz veri yok. Telefon hep şarjdaysa istatistik birikmez.'; t.append(p); }
-    for (const k of liste) {
-      const d = document.createElement('div'); d.className = 'tk';
-      const a = document.createElement('span'); a.textContent = k.ad; a.title = k.ad;
-      const b = document.createElement('b'); b.textContent = (k.mah >= 10 ? Math.round(k.mah) : k.mah.toFixed(1)) + ' mAh';
-      const i = document.createElement('i'); i.style.width = Math.max(2, 100 * k.mah / max) + '%';
-      d.append(a, b, i); t.append(d);
-    }
+    sonPil = await invoke('pil_raporu');
+    pilCiz(sonPil);
     bmsg('pMsg', '');
   } catch (e) { bmsg('pMsg', String(e), true); }
 }
+let sonPil = null;
+function pilCiz(r) {
+  const s = r.saglik;
+  $('pSaglik').textContent = s.asoc != null ? s.asoc + '%' : s.seviye != null ? s.seviye + '%' : '–';
+  $('pSaglikAlt').textContent = t(s.asoc != null ? 'bakim.pilSaglikSamsung' : 'bakim.sarjSeviye');
+  $('pDurum').textContent = s.durum ? t('saglik.' + s.durum) : '–';
+  $('pVoltaj').textContent = s.voltaj != null ? ondalik(s.voltaj / 1000, 2) + ' V' : '–';
+  $('pKapasite').textContent = r.kapasite ? r.kapasite + ' mAh' : '–';
+  $('pOgrenilen').textContent = s.ogrenilen_max ? (s.ogrenilen_min && s.ogrenilen_min !== s.ogrenilen_max ? `${s.ogrenilen_min}–${s.ogrenilen_max}` : s.ogrenilen_max) + ' mAh' : '–';
+  $('pSure').textContent = r.pilde != null ? uzunSure(r.pilde) : '–';
+  $('pEkranKapali').textContent = r.ekran_kapali != null ? uzunSure(r.ekran_kapali) : '–';
+  $('pHarcanan').textContent = r.bosalma != null
+    ? `${sayi(r.bosalma)} mAh` + (r.ekran_kapali_bosalma != null ? t('bakim.harcananDetay', { k: sayi(r.ekran_kapali_bosalma), a: r.ekran_acik_bosalma != null ? sayi(r.ekran_acik_bosalma) : '?' }) : '')
+    : '–';
+  const tk = $('tuketim'); tk.textContent = '';
+  const liste = r.uygulamalar.filter((k) => k.mah >= 0.1).slice(0, 8);
+  const max = Math.max(...liste.map((k) => k.mah), 1);
+  if (!liste.length) { const p = document.createElement('div'); p.className = 'bos-not'; p.textContent = t('bakim.veriYok'); tk.append(p); }
+  for (const k of liste) {
+    const d = document.createElement('div'); d.className = 'tk';
+    const ad = k.sistem ? t('uid.' + k.sistem) : k.ad;
+    const a = document.createElement('span'); a.textContent = ad; a.title = ad;
+    const b = document.createElement('b'); b.textContent = (k.mah >= 10 ? sayi(Math.round(k.mah)) : ondalik(k.mah)) + ' mAh';
+    const i = document.createElement('i'); i.style.width = Math.max(2, 100 * k.mah / max) + '%';
+    d.append(a, b, i); tk.append(d);
+  }
+}
 $('btnPilRapor').onclick = () => bakimIs(pilRaporu);
 $('btnPilTest').onclick = async () => {
-  const ok = await onayla('Pil testi başlasın mı?',
-    'Pil istatistikleri sıfırlanır, şimdiye kadarki tüketim kaydı silinir.\n\nSonra kabloyu çıkar, telefonu kilitle ve bir gece kendi haline bırak. Ertesi gün bağlayıp "Raporu yenile"ye bas.', 'Sıfırla ve başlat');
+  const ok = await onayla(t('pil.testBaslik'), t('pil.testMetin'), t('pil.testTamam'));
   if (!ok) return;
   bakimIs(async () => {
-    try { await invoke('pil_sifirla'); await pilRaporu(); bmsg('pMsg', 'Pil istatistikleri sıfırlandı. Şimdi kabloyu çıkarabilirsin.'); }
+    try { await invoke('pil_sifirla'); await pilRaporu(); bmsg('pMsg', t('pil.testBasladi')); }
     catch (e) { bmsg('pMsg', String(e), true); }
   });
 };
@@ -874,16 +888,16 @@ function bakimAc() {
 
 // ------------------------------------------------------------- konsol
 const HAZIR = [
-  ['Batarya', 'dumpsys battery'],
-  ['Sıcaklıklar', 'dumpsys thermalservice | grep -A12 "Current temperatures"'],
-  ['Depolama', 'df -h /data /sdcard'],
-  ['Son kayıtlar', 'ls -lt /sdcard/DCIM/Camera | head -15'],
-  ['Ön plandaki uygulama', 'dumpsys activity activities | grep -m1 ResumedActivity'],
-  ['En çok CPU', 'top -b -n 1 -m 12'],
-  ['Bellek', 'cat /proc/meminfo | head -6'],
-  ['Çökmeler', 'logcat -d -b crash | tail -40'],
-  ['Canlı log', 'logcat -v time -T 30'],
-  ['Sürüm', 'getprop ro.build.display.id'],
+  ['hazir.batarya', 'dumpsys battery'],
+  ['hazir.sicaklik', 'dumpsys thermalservice | grep -A12 "Current temperatures"'],
+  ['hazir.depolama', 'df -h /data /sdcard'],
+  ['hazir.sonKayit', 'ls -lt /sdcard/DCIM/Camera | head -15'],
+  ['hazir.onPlan', 'dumpsys activity activities | grep -m1 ResumedActivity'],
+  ['hazir.cpu', 'top -b -n 1 -m 12'],
+  ['hazir.bellek', 'cat /proc/meminfo | head -6'],
+  ['hazir.cokme', 'logcat -d -b crash | tail -40'],
+  ['hazir.canliLog', 'logcat -v time -T 30'],
+  ['hazir.surum', 'getprop ro.build.display.id'],
 ];
 const TEHLIKELI = /(^|[;&|]\s*)(rm|reboot|wipe|dd|mkfs|format|kill|am\s+force-stop)\b|pm\s+(uninstall|clear|disable|hide|suspend)|settings\s+(put|delete)|svc\s+(wifi|data|bluetooth|power)|cmd\s+connectivity/;
 let konsolCalisiyor = false;
@@ -895,8 +909,9 @@ function konsolGuncelle() {
   $('kGirdi').disabled = $('kCalistir').disabled = !hazir || konsolCalisiyor;
   $('kCalistir').hidden = konsolCalisiyor; $('kDurdur').hidden = !konsolCalisiyor;
   document.querySelectorAll('#hazirKomutlar .btn').forEach((b) => { b.disabled = !hazir || konsolCalisiyor; });
-  if (!hazir) $('kDurum').textContent = 'Telefon bağlı değil';
-  else if ($('kDurum').textContent === 'Telefon bağlı değil') $('kDurum').textContent = '';
+  const kd = $('kDurum');
+  if (!hazir) { kd.textContent = t('genel.bagliDegil'); kd.dataset.bagliDegil = '1'; }
+  else if (kd.dataset.bagliDegil) { kd.textContent = ''; delete kd.dataset.bagliDegil; }
 }
 function ciktiyaEkle(metin, sinif) {
   const altta = kc.scrollHeight - kc.scrollTop - kc.clientHeight < 40;
@@ -911,13 +926,13 @@ async function konsolCalistir(komut) {
   komut = komut.trim();
   if (!komut || konsolCalisiyor || !hazirMi()) return;
   if (TEHLIKELI.test(komut)) {
-    const ok = await onayla('Bu komut telefonu değiştirebilir', `$ ${komut}\n\nSilme, kaldırma, ayar değiştirme ya da yeniden başlatma içeriyor. Yine de çalıştırılsın mı?`, 'Çalıştır');
+    const ok = await onayla(t('konsol.tehlikeBaslik'), t('konsol.tehlikeMetin', { komut }), t('konsol.calistir'));
     if (!ok) return;
   }
   gecmis = [komut, ...gecmis.filter((g) => g !== komut)].slice(0, 50); ayar.koy('konsolGecmis', gecmis); gecmisNo = -1;
   $('kGirdi').value = '';
   konsolCalisiyor = true; konsolGuncelle();
-  $('kDurum').textContent = 'Çalışıyor…';
+  $('kDurum').textContent = t('konsol.calisiyor');
   ciktiyaEkle(`$ ${komut}\n`, 'k-komut');
   kc.scrollTop = kc.scrollHeight;
   let sonKarakter = '\n';
@@ -926,11 +941,11 @@ async function konsolCalistir(komut) {
   try {
     const b = await invoke('konsol_calistir', { komut, kanal });
     if (sonKarakter !== '\n') ciktiyaEkle('\n');
-    const sure = b.sure_ms >= 1000 ? (b.sure_ms / 1000).toFixed(1) + ' sn' : b.sure_ms + ' ms';
-    const metin = b.neden === 'durduruldu' ? `durduruldu · ${sure}` : b.neden === 'sinir' ? `çıktı 2 MB'ı aştı, durduruldu · ${sure}` : `çıkış kodu ${b.kod ?? '?'} · ${sure}`;
+    const sure = b.sure_ms >= 1000 ? t('sure.sn', { n: ondalik(b.sure_ms / 1000) }) : b.sure_ms + ' ms';
+    const metin = b.neden === 'durduruldu' ? t('konsol.durduruldu', { sure }) : b.neden === 'sinir' ? t('konsol.sinir', { sure }) : t('konsol.kod', { kod: b.kod ?? '?', sure });
     ciktiyaEkle(metin + '\n\n', 'k-son' + (b.kod && b.kod !== 0 ? ' err' : ''));
     $('kDurum').textContent = metin;
-    gunluk(b.kod && b.kod !== 0 ? 'uyari' : 'bilgi', `Konsol: ${komut} (${metin})`);
+    gunluk(b.kod && b.kod !== 0 ? 'uyari' : 'bilgi', t('log.konsol', { komut, sonuc: metin }));
   } catch (e) {
     ciktiyaEkle(String(e) + '\n\n', 'k-son err');
     $('kDurum').textContent = '';
@@ -940,7 +955,7 @@ async function konsolCalistir(komut) {
 }
 
 for (const [ad, komut] of HAZIR) {
-  const b = document.createElement('button'); b.className = 'btn'; b.type = 'button'; b.textContent = ad; b.title = komut;
+  const b = document.createElement('button'); b.className = 'btn'; b.type = 'button'; b.dataset.t = ad; b.textContent = t(ad); b.title = komut;
   b.onclick = () => konsolCalistir(komut);
   $('hazirKomutlar').append(b);
 }
@@ -957,13 +972,13 @@ $('kGirdi').addEventListener('keydown', (e) => {
   }
 });
 $('kTemizle').onclick = () => { kc.textContent = ''; $('kDurum').textContent = ''; };
-$('kKopyala').onclick = () => navigator.clipboard.writeText(kc.innerText).then(() => { $('kDurum').textContent = 'Çıktı panoya kopyalandı'; });
+$('kKopyala').onclick = () => navigator.clipboard.writeText(kc.innerText).then(() => { $('kDurum').textContent = t('konsol.kopyalandi'); });
 $('gTemizle').onclick = () => { gunlukler.length = 0; $('gListe').textContent = ''; };
-$('gKopyala').onclick = () => navigator.clipboard.writeText(gunlukler.map((g) => `${g.zaman.toLocaleTimeString('tr-TR')}  ${g.metin}`).join('\n'));
+$('gKopyala').onclick = () => navigator.clipboard.writeText(gunlukler.map((g) => `${saat(g.zaman)}  ${g.metin}`).join('\n'));
 {
   // sayfa açılmadan önce yazılan günlükleri göster
   const l = $('gListe');
-  if (!gunlukler.length) { const d = document.createElement('div'); d.className = 'g-bos'; d.textContent = 'Henüz bir şey olmadı.'; l.append(d); }
+  if (!gunlukler.length) { const d = document.createElement('div'); d.className = 'g-bos'; d.dataset.t = 'log.bos'; d.textContent = t('log.bos'); l.append(d); }
   for (const g of gunlukler) l.append(gunlukSatiri(g));
 }
 konsolGuncelle();
@@ -973,15 +988,16 @@ konsolGuncelle();
 let kayitBas = null, sonDurum = null;
 const saatYaz = (sn) => { sn = Math.max(0, Math.floor(sn)); const h = Math.floor(sn / 3600), m = Math.floor(sn % 3600 / 60), s = sn % 60;
   return (h ? h + ':' + String(m).padStart(2, '0') : m) + ':' + String(s).padStart(2, '0'); };
-const kalanYaz = (sn) => sn >= 86400 * 2 ? Math.round(sn / 86400) + ' gün' : sn >= 3600 ? Math.floor(sn / 3600) + ' sa' + (sn < 36000 ? ' ' + Math.round(sn % 3600 / 60) + ' dk' : '') : Math.round(sn / 60) + ' dk';
+const kalanYaz = (sn) => sn >= 86400 * 2 ? t('sure.gun', { n: Math.round(sn / 86400) })
+  : sn >= 3600 ? t('sure.sa', { n: Math.floor(sn / 3600) }) + (sn < 36000 ? ' ' + t('sure.dk', { n: Math.round(sn % 3600 / 60) }) : '') : t('sure.dk', { n: Math.round(sn / 60) });
 
 function kayitSayaci() {
   const acik = kayitBas != null && hazirMi();
   $('cKayit').hidden = !acik; $('rec').hidden = !acik;
   if (!acik) return;
-  const t = saatYaz((Date.now() - kayitBas) / 1000);
-  $('cKayit').querySelector('span').textContent = 'Kayıt ' + t;
-  $('recSure').textContent = t;
+  const sure = saatYaz((Date.now() - kayitBas) / 1000);
+  $('cKayit').querySelector('span').textContent = t('chip.kayit', { sure });
+  $('recSure').textContent = sure;
 }
 setInterval(kayitSayaci, 1000);
 
@@ -990,9 +1006,9 @@ function standGuncelle(d) {
   const k = d.kayit || {};
   const onceki = kayitBas != null;
   kayitBas = k.suruyor && k.sure_sn != null ? Date.now() - k.sure_sn * 1000 : null;
-  if (k.suruyor && !onceki) gunluk('bilgi', 'Telefon video kaydetmeye başladı');
-  if (!k.suruyor && onceki) gunluk('bilgi', 'Video kaydı durdu');
-  $('cKayit').title = k.parca > 1 ? `Telefon video kaydediyor (${k.parca} dosyaya bölündü)` : 'Telefon video kaydediyor';
+  if (k.suruyor && !onceki) gunluk('bilgi', t('log.kayitBasladi'));
+  if (!k.suruyor && onceki) gunluk('bilgi', t('log.kayitDurdu'));
+  $('cKayit').title = k.parca > 1 ? t('kayit.ipucuParca', { n: k.parca }) : t('kayit.ipucu');
   kayitSayaci();
   $('kKapasite').textContent = d.kalan_kayit_sn != null ? '≈ ' + kalanYaz(d.kalan_kayit_sn) : '–';
   uyarilariDenetle(d);
@@ -1007,16 +1023,14 @@ function kayitSonrasiYenile() {
 // ---- uyarı bandı
 let bantSeviye = null, bantGizli = null;
 function uyarilariDenetle(d) {
-  const t = d.batarya.sicaklik, kalan = d.kalan_kayit_sn, kayit = d.kayit && d.kayit.suruyor;
+  const isi = d.batarya.sicaklik, kalan = d.kalan_kayit_sn, kayit = d.kayit && d.kayit.suruyor;
   // eşikler arasında küçük bir boşluk bırak ki sınırda gidip gelmesin
-  const sicak = t == null ? 0 : t >= 43 || (bantSeviye === 'isi2' && t >= 42) ? 2 : t >= 40 || (bantSeviye === 'isi1' && t >= 39) ? 1 : 0;
+  const sicak = isi == null ? 0 : isi >= 43 || (bantSeviye === 'isi2' && isi >= 42) ? 2 : isi >= 40 || (bantSeviye === 'isi1' && isi >= 39) ? 1 : 0;
   let yeni = null;
-  if (sicak === 2) yeni = { id: 'isi2', alarm: true, baslik: `Telefon çok ısındı: ${t.toFixed(1)} °C.`,
-    metin: 'Kılıfı çıkar, telefonu güneşten uzak ve havadar bir yere al; düzelmezse kaydı durdur.' };
-  else if (kayit && kalan != null && kalan < 600) yeni = { id: 'yer2', alarm: true, baslik: `Kayıt yeri bitmek üzere: ≈ ${kalanYaz(kalan)}.`,
-    metin: 'Kayıtları PC\'ye aktarıp telefondan sil.' };
-  else if (sicak === 1) yeni = { id: 'isi1', alarm: false, baslik: `Telefon ısınıyor: ${t.toFixed(1)} °C.`, metin: '43 °C\'yi geçerse alarm verilecek.' };
-  else if (kayit && kalan != null && kalan < 3600) yeni = { id: 'yer1', alarm: false, baslik: `Kayıt yeri azaldı: ≈ ${kalanYaz(kalan)}.`, metin: '' };
+  if (sicak === 2) yeni = { id: 'isi2', alarm: true, baslik: t('bant.isi2', { t: ondalik(isi) }), metin: t('bant.isi2Metin') };
+  else if (kayit && kalan != null && kalan < 600) yeni = { id: 'yer2', alarm: true, baslik: t('bant.yer2', { sure: kalanYaz(kalan) }), metin: t('bant.yer2Metin') };
+  else if (sicak === 1) yeni = { id: 'isi1', alarm: false, baslik: t('bant.isi1', { t: ondalik(isi) }), metin: t('bant.isi1Metin') };
+  else if (kayit && kalan != null && kalan < 3600) yeni = { id: 'yer1', alarm: false, baslik: t('bant.yer1', { sure: kalanYaz(kalan) }), metin: '' };
   const id = yeni ? yeni.id : null;
   if (id !== bantSeviye) {
     if (yeni) {
@@ -1049,7 +1063,7 @@ function ornekle(d) {
 
 const SVGNS = 'http://www.w3.org/2000/svg';
 function svgEl(ad, oz) { const e = document.createElementNS(SVGNS, ad); for (const k in oz) e.setAttribute(k, oz[k]); return e; }
-const saatDk = (t) => new Date(t).toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' });
+const saatDk = (z) => saat(z, false);
 
 function grafikCiz(kap, { deger, alan, cizgiler, birim, bicim }) {
   const svg = kap.querySelector('svg'), ip = kap.querySelector('.ipucu');
@@ -1078,7 +1092,7 @@ function grafikCiz(kap, { deger, alan, cizgiler, birim, bicim }) {
   kap.querySelector('figcaption b').textContent = veri.length ? bicim(deger(veri[veri.length - 1])) : '';
   if (!veri.length) {
     const tx = svgEl('text', { x: (W + sol) / 2, y: H / 2, 'text-anchor': 'middle', 'font-size': 12, fill: 'var(--muted)' });
-    tx.textContent = 'Henüz ölçüm yok'; svg.append(tx); return;
+    tx.textContent = t('bakim.olcumYok'); svg.append(tx); return;
   }
   // 3 dakikadan uzun boşlukta çizgiyi kes (telefon bağlı değildi)
   let yol = '';
@@ -1097,7 +1111,7 @@ function grafikCiz(kap, { deger, alan, cizgiler, birim, bicim }) {
     const px = x(en.t), py = y(deger(en));
     cizgi.setAttribute('x1', px); cizgi.setAttribute('x2', px); cizgi.setAttribute('visibility', 'visible');
     nokta.setAttribute('cx', px); nokta.setAttribute('cy', py); nokta.setAttribute('visibility', 'visible');
-    ip.hidden = false; ip.textContent = `${saatDk(en.t)} · ${bicim(deger(en))}${en.j ? ' · şarjda' : ''}`;
+    ip.hidden = false; ip.textContent = `${saatDk(en.t)} · ${bicim(deger(en))}${en.j ? t('chip.sarjda') : ''}`;
     ip.style.left = (px * r.width / W) + 'px'; ip.style.top = (py * r.height / H) + 'px';
   };
   svg.onmouseleave = () => { cizgi.setAttribute('visibility', 'hidden'); nokta.setAttribute('visibility', 'hidden'); ip.hidden = true; };
@@ -1109,21 +1123,39 @@ function grafikleriCiz() {
     cizgiler: [{ v: 0, etiket: '0' }, { v: 50, etiket: '50' }, { v: 100, etiket: '100' }],
   });
   grafikCiz($('grafikIsi'), {
-    deger: (o) => o.c, bicim: (v) => v.toFixed(1) + ' °C',
+    deger: (o) => o.c, bicim: (v) => ondalik(v) + ' °C',
     alan: (l) => [Math.min(25, ...l.map((v) => v - 2)), Math.max(46, ...l.map((v) => v + 2))],
     cizgiler: [{ v: 30, etiket: '30°' }, { v: 40, etiket: '40°', renk: 'var(--warn)' }, { v: 43, etiket: '43°', renk: 'var(--bad)' }],
   });
 }
 window.addEventListener('resize', () => $('p-bakim').classList.contains('active') && grafikleriCiz());
 
+// ------------------------------------------------------------- dil değişince
+let uygBilgi = null;
+function bilgiCiz() {
+  const b = uygBilgi; if (!b) return;
+  $('surum').textContent = t('bilgi.surum', { s: b.surum });
+  $('adbBilgi').textContent = (b.adb_yolu ? `ADB ${b.adb_surumu || ''}` : t('bilgi.adbYok')) +
+    (b.scrcpy ? ` · scrcpy ${b.scrcpy}` : t('bilgi.scrcpyYok'));
+}
+// data-t'li öğeleri dilUygula çevirir; JS'in kendi yazdığı metinler burada yeniden çizilir.
+const rustDil = () => tauriInvoke('dil_ayarla', { dil: DIL }).catch(() => {});
+rustDil();
+$('dilDegis').onclick = () => dilSec(DIL === 'tr' ? 'en' : 'tr');
+dilDinle(() => {
+  rustDil();
+  if (GORUNTU_KIP) { document.title = t('goruntu.baslik'); PENCERE.setTitle(document.title).catch(() => {}); }
+  bilgiCiz(); ortuMetni(); ayriDurum(); baglantiGoster(); wifiGuncelle(); kayitSayaci();
+  if (sonDurum && hazirMi()) durumGoster(sonDurum);
+  if (kayitYuklendi) kayitCiz();
+  if (bakim) bakimCiz();
+  if (sonPil) pilCiz(sonPil);
+  grafikleriCiz(); konsolGuncelle();
+});
+
 // ------------------------------------------------------------- başlangıç
 (async () => {
-  try {
-    const b = await invoke('bilgi');
-    $('surum').textContent = 'Sürüm ' + b.surum;
-    $('adbBilgi').textContent = (b.adb_yolu ? `ADB ${b.adb_surumu || ''}` : 'ADB bulunamadı') +
-      (b.scrcpy ? ` · scrcpy ${b.scrcpy}` : ' · scrcpy bulunamadı');
-  } catch (e) { $('adbBilgi').textContent = String(e); }
+  try { uygBilgi = await invoke('bilgi'); bilgiCiz(); } catch (e) { $('adbBilgi').textContent = String(e); }
 
   await listen('cihazlar', (e) => { cihazListesi = e.payload; baglantiGoster(); });
   cihazListesi = await invoke('cihazlar');

@@ -53,7 +53,12 @@ impl Yayin {
 
         // Sunucu dosyasını telefona gönder (boyut farklıysa)
         let yerel = std::fs::metadata(jar)
-            .map_err(|e| format!("scrcpy sunucusu bulunamadı: {e}"))?
+            .map_err(|e| {
+                metin!(
+                    "scrcpy sunucusu bulunamadı: {e}",
+                    "scrcpy server not found: {e}"
+                )
+            })?
             .len();
         let uzak = adb
             .shell(seri, &format!("stat -c %s {CIHAZ_JAR} 2>/dev/null"))
@@ -84,7 +89,12 @@ impl Yayin {
             .await?
             .trim()
             .parse()
-            .map_err(|_| "adb forward port döndürmedi".to_string())?;
+            .map_err(|_| {
+                metin!(
+                    "adb forward port döndürmedi",
+                    "adb forward didn't return a port"
+                )
+            })?;
 
         let (fps, bit_hizi, azami_boyut) = match kalite {
             "dusuk" => (15, 1_500_000, 1024),
@@ -103,9 +113,12 @@ impl Yayin {
             .stdout(std::process::Stdio::null())
             .stderr(std::process::Stdio::null())
             .kill_on_drop(true);
-        let mut surec = c
-            .spawn()
-            .map_err(|e| format!("scrcpy sunucusu başlatılamadı: {e}"))?;
+        let mut surec = c.spawn().map_err(|e| {
+            metin!(
+                "scrcpy sunucusu başlatılamadı: {e}",
+                "couldn't start the scrcpy server: {e}"
+            )
+        })?;
 
         // Video soketi: sunucu hazır olunca 1 baytlık "dummy" gönderir
         let mut video = None;
@@ -127,7 +140,10 @@ impl Yayin {
                     Duration::from_secs(5),
                 )
                 .await;
-            return Err("Telefondaki yayın sunucusu başlamadı".into());
+            return Err(metin!(
+                "Telefondaki yayın sunucusu başlamadı",
+                "The streaming server on the phone didn't start"
+            ));
         };
         let kontrol = TcpStream::connect(("127.0.0.1", port))
             .await
@@ -188,28 +204,36 @@ impl Yayin {
         let kontrol = {
             let g = self.oturum.lock().await;
             g.as_ref()
-                .ok_or("Canlı görüntü açık değil")?
+                .ok_or_else(|| metin!("Canlı görüntü açık değil", "Live view isn't on"))?
                 .kontrol
                 .clone()
         };
         let mut k = kontrol.lock().await;
-        k.write_all(veri)
-            .await
-            .map_err(|e| format!("kontrol mesajı gönderilemedi: {e}"))
+        k.write_all(veri).await.map_err(|e| {
+            metin!(
+                "kontrol mesajı gönderilemedi: {e}",
+                "couldn't send the control message: {e}"
+            )
+        })
     }
 
     /// eylem: 0 = bas, 1 = bırak, 2 = sürükle. x/y video koordinatlarında.
     pub async fn dokun(&self, eylem: u8, x: f64, y: f64) -> Result<(), String> {
         let (w, h) = {
             let g = self.oturum.lock().await;
-            let o = g.as_ref().ok_or("Canlı görüntü açık değil")?;
+            let o = g
+                .as_ref()
+                .ok_or_else(|| metin!("Canlı görüntü açık değil", "Live view isn't on"))?;
             (
                 o.genislik.load(Ordering::Relaxed),
                 o.yukseklik.load(Ordering::Relaxed),
             )
         };
         if w == 0 || h == 0 {
-            return Err("Görüntü boyutu henüz bilinmiyor".into());
+            return Err(metin!(
+                "Görüntü boyutu henüz bilinmiyor",
+                "The screen size isn't known yet"
+            ));
         }
         self.gonder(&dokunma_mesaji(eylem, x, y, w as u16, h as u16))
             .await
@@ -312,7 +336,10 @@ async fn video_dongusu(
             }
             let boyut = u32::from_be_bytes(b[8..12].try_into().unwrap()) as usize;
             if boyut > AZAMI_PAKET {
-                return Err(format!("paket çok büyük: {boyut}"));
+                return Err(metin!(
+                    "paket çok büyük: {boyut}",
+                    "packet too large: {boyut}"
+                ));
             }
             let mut m = Vec::with_capacity(boyut + 10);
             if b[0] & 0x40 != 0 {
@@ -335,7 +362,12 @@ async fn video_dongusu(
     }
     .await;
     let mut son = vec![4u8];
-    son.extend(sonuc.err().unwrap_or_else(|| "kapandı".into()).into_bytes());
+    son.extend(
+        sonuc
+            .err()
+            .unwrap_or_else(|| metin!("kapandı", "closed"))
+            .into_bytes(),
+    );
     let _ = kanal.send(InvokeResponseBody::Raw(son));
 }
 

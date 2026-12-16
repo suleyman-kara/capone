@@ -2,6 +2,9 @@
 // Sürüm derlemesinde arkada konsol penceresi açılmasın
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+// metin! makrosu diğer modüllerde de kullanılsın diye ilk sırada
+#[macro_use]
+mod dil;
 mod adb;
 mod bakim;
 mod device;
@@ -33,13 +36,16 @@ struct Uygulama {
 impl Uygulama {
     fn adb(&self) -> Result<&Adb, String> {
         self.adb.as_ref().ok_or_else(|| {
-            "adb.exe bulunamadı. Repo kökünde '.\\telefon.ps1 Kurulum' çalıştır.".to_string()
+            metin!(
+                "adb.exe bulunamadı. Repo kökünde '.\\telefon.ps1 Kurulum' çalıştır.",
+                "adb.exe not found. Run '.\\telefon.ps1 Kurulum' in the repo root."
+            )
         })
     }
     fn secili(&self) -> Result<Cihaz, String> {
         self.izleyici
             .secili()
-            .ok_or_else(|| "Telefon bağlı değil".to_string())
+            .ok_or_else(|| metin!("Telefon bağlı değil", "Phone not connected"))
     }
 }
 
@@ -81,6 +87,12 @@ struct Bilgi {
     adb_yolu: Option<String>,
     adb_surumu: Option<String>,
     scrcpy: Option<String>,
+}
+
+/// Arayüz dili değişince çağrılır: Rust'ın ürettiği mesajlar da o dilde olsun.
+#[tauri::command]
+fn dil_ayarla(dil: String) {
+    dil::ayarla(&dil);
 }
 
 #[tauri::command]
@@ -125,10 +137,12 @@ async fn yayin_baslat(
 ) -> Result<String, String> {
     let adb = u.adb()?;
     let c = u.secili()?;
-    let jar = u
-        .jar
-        .as_ref()
-        .ok_or("scrcpy sunucusu bulunamadı. Repo kökünde '.\\telefon.ps1 Kurulum' çalıştır.")?;
+    let jar = u.jar.as_ref().ok_or_else(|| {
+        metin!(
+            "scrcpy sunucusu bulunamadı. Repo kökünde '.\\telefon.ps1 Kurulum' çalıştır.",
+            "scrcpy server not found. Run '.\\telefon.ps1 Kurulum' in the repo root."
+        )
+    })?;
     u.yayin.baslat(adb, &c.seri, jar, &kalite, kanal).await?;
     Ok(c.seri)
 }
@@ -218,7 +232,7 @@ async fn goruntu_penceresi_ac(
         return w.set_focus().map_err(|e| e.to_string());
     }
     let w = WebviewWindowBuilder::new(&app, GORUNTU, WebviewUrl::App("index.html".into()))
-        .title("Capone · Görüntü")
+        .title(metin!("Capone · Görüntü", "Capone · Screen"))
         .decorations(false)
         .shadow(true)
         .inner_size(351.0, 780.0)
@@ -227,7 +241,12 @@ async fn goruntu_penceresi_ac(
         .background_color(tauri::window::Color(0, 0, 0, 255))
         .visible(false)
         .build()
-        .map_err(|e| format!("görüntü penceresi açılamadı: {e}"))?;
+        .map_err(|e| {
+            metin!(
+                "görüntü penceresi açılamadı: {e}",
+                "couldn't open the screen window: {e}"
+            )
+        })?;
     let ekranlar: Vec<_> = app
         .available_monitors()
         .unwrap_or_default()
@@ -292,7 +311,10 @@ fn aktarim_iptal(u: State<'_, Uygulama>) {
 #[tauri::command]
 async fn kayit_sil(u: State<'_, Uygulama>, adlar: Vec<String>) -> Result<kayitlar::Sonuc, String> {
     if u.aktarim.suruyor() {
-        return Err("Aktarım sürerken silinemez".into());
+        return Err(metin!(
+            "Aktarım sürerken silinemez",
+            "Can't delete while a transfer is running"
+        ));
     }
     let c = u.secili()?;
     kayitlar::aktarilanlari_sil(u.adb()?, &c.seri, &u.kayit_kok, &adlar).await
@@ -320,7 +342,12 @@ async fn wifi_hazirla(u: State<'_, Uygulama>) -> Result<wifi::Sonuc, String> {
         .iter()
         .find(|c| c.hazir() && !c.wifi)
         .cloned();
-    let usb = usb.ok_or("Wi-Fi'ye geçmek için telefon USB ile bağlı olmalı")?;
+    let usb = usb.ok_or_else(|| {
+        metin!(
+            "Wi-Fi'ye geçmek için telefon USB ile bağlı olmalı",
+            "The phone must be on USB to switch to Wi-Fi"
+        )
+    })?;
     wifi::hazirla(adb, &usb.seri).await
 }
 
@@ -373,7 +400,10 @@ async fn paket_islem(
 async fn ayarlari_uygula(u: State<'_, Uygulama>, temiz: bool) -> Result<(), String> {
     let c = u.secili()?;
     if temiz && c.wifi {
-        return Err("Kamera ayarları Wi-Fi'yi kapatır. Önce telefonu USB ile bağla.".into());
+        return Err(metin!(
+            "Kamera ayarları Wi-Fi'yi kapatır. Önce telefonu USB ile bağla.",
+            "Camera settings turn off Wi-Fi. Connect the phone with USB first."
+        ));
     }
     bakim::ayarlari_uygula(u.adb()?, &c.seri, temiz).await
 }
@@ -399,7 +429,10 @@ async fn pil_sifirla(u: State<'_, Uygulama>) -> Result<(), String> {
 #[tauri::command]
 async fn yeniden_baslat(u: State<'_, Uygulama>) -> Result<(), String> {
     if u.aktarim.suruyor() {
-        return Err("Aktarım sürerken yeniden başlatılamaz".into());
+        return Err(metin!(
+            "Aktarım sürerken yeniden başlatılamaz",
+            "Can't restart while a transfer is running"
+        ));
     }
     let adb = u.adb()?;
     let c = u.secili()?;
@@ -462,6 +495,7 @@ fn main() {
             _ => {}
         })
         .invoke_handler(tauri::generate_handler![
+            dil_ayarla,
             bilgi,
             cihazlar,
             telefon_durumu,

@@ -55,6 +55,9 @@ html, body { margin: 0; height: 100%; background: var(--ink); color: var(--text)
 .chip.t-ok { color: var(--silver); } .chip.t-warn { color: var(--warn); } .chip.t-bad { color: var(--bad); border-color: #5a2723; }
 .chip.kayit { order: -1; background: var(--rec); border-color: var(--rec); color: #fff; font-weight: 600; gap: 8px; }
 .chip.kayit i { width: 8px; height: 8px; border-radius: 50%; background: #fff; animation: nabiz 1.2s infinite; }
+.dil-sec { padding: 4px 7px; background: none; border: 1px solid var(--line); border-radius: 6px; color: var(--muted);
+  font: 600 11.5px/1.2 var(--body); letter-spacing: .06em; cursor: pointer; }
+.dil-sec:hover { color: var(--tung); border-color: var(--line2); }
 @keyframes nabiz { 50% { opacity: .25; } }
 @media (max-width: 1340px) { #cModel { display: none; } }
 
