@@ -7,31 +7,29 @@
 </head>
 <body>
 <div class="app">
-  <nav class="side">
-    <div class="brand">
+  <header class="marki">
+    <div class="brand" tabindex="0">
       <img src="assets/logo.png" alt="">
-      <div>
-        <div class="brand-name">Capone</div>
-        <div class="brand-sub" id="surum">…</div>
-      </div>
+      <span class="wordmark">CAPONE</span>
+      <div class="brand-bilgi"><span id="surum">…</span><span id="adbBilgi"></span></div>
     </div>
-    <button class="tab active" data-tab="canli"><span class="ico">◉</span>Canlı</button>
-    <button class="tab" data-tab="kayitlar"><span class="ico">▤</span>Kayıtlar</button>
-    <button class="tab" data-tab="bakim"><span class="ico">⚙</span>Bakım</button>
-    <button class="tab" data-tab="konsol"><span class="ico">›_</span>Konsol</button>
-    <div class="side-foot" id="adbBilgi"></div>
-  </nav>
-
-  <div class="main">
-    <header class="bar">
+    <nav class="sekmeler">
+      <button class="tab active" data-tab="canli">Canlı</button>
+      <button class="tab" data-tab="kayitlar">Kayıtlar</button>
+      <button class="tab" data-tab="bakim">Bakım</button>
+      <button class="tab" data-tab="konsol">Konsol</button>
+    </nav>
+    <div class="bar">
       <div class="chip" id="cBaglanti"><i class="dot"></i><span>Bekleniyor</span></div>
       <div class="chip kayit" id="cKayit" hidden title="Telefon video kaydediyor"><i></i><span></span></div>
       <div class="chip" id="cBatarya" hidden></div>
       <div class="chip" id="cSicaklik" hidden></div>
       <div class="chip" id="cAlan" hidden></div>
-      <div class="grow"></div>
       <div class="chip muted" id="cModel" hidden></div>
-    </header>
+    </div>
+  </header>
+
+  <div class="main">
     <div class="bant" id="bant" hidden><b id="bantBaslik"></b><span id="bantMetin"></span><span class="grow"></span><button class="link" id="bantKapat">Gizle</button></div>
 
     <section class="page active canli" id="p-canli">

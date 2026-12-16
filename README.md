@@ -101,7 +101,7 @@ Repo kökünde yaklaşık 16 MB'lık `Capone.exe` oluşur. adb ve scrcpy sunucus
 | Özellik | Açıklama |
 |---|---|
 | Bağlantı | Telefon takılıp çıkarılınca anında algılanır; adb kapanırsa kendiliğinden toparlanır |
-| Durum | Üst çubukta bağlantı, batarya, sıcaklık (40 °C sarı, 43 °C kırmızı), boş alan, model |
+| Durum | Üst şeritte bağlantı, batarya, sıcaklık (40 °C sarı, 43 °C kırmızı), boş alan, model (geniş pencerede); sürüm ve ADB bilgisi logonun üzerine gelince görünür |
 | Canlı görüntü | Telefon ekranı 30 fps, düşük gecikme. "Pil dostu" kalite 15 fps |
 | Dokunma | Görüntüye tıklamak telefonun ekranına dokunmak demek (mod değiştirme, zoom, ayarlar) |
 | Kamera butonları | Fotoğraf modu, Video modu, **Çek / Kaydı başlat-durdur** (`Space`), Geri (`Esc`), Ana ekran, Uyandır |

@@ -139,7 +139,7 @@ async function durumYenile() {
 
 function durumGoster(d) {
   const b = d.batarya;
-  chip($('cBatarya'), b.seviye != null ? `🔋 ${b.seviye}%${b.sarj_oluyor ? ' ⚡' : ''}` : null);
+  chip($('cBatarya'), b.seviye != null ? `Pil %${b.seviye}${b.sarj_oluyor ? ' · şarjda' : ''}` : null);
   chip($('cSicaklik'), b.sicaklik != null ? `${b.sicaklik.toFixed(1)} °C` : null, 't-' + sicaklikSinifi(b.sicaklik));
   chip($('cAlan'), d.bos_alan ? `${d.bos_alan} boş` + (d.kalan_kayit_sn != null ? ` · ≈ ${kalanYaz(d.kalan_kayit_sn)} video` : '') : null);
   chip($('cModel'), d.model ? `${d.model} · Android ${d.android || '?'}` : null, 'muted');
@@ -936,26 +936,26 @@ function grafikCiz(kap, { deger, alan, cizgiler, birim, bicim }) {
   const y = (v) => ust + (1 - (v - y0) / (y1 - y0)) * (H - ust - alt);
   // ızgara ve eksen yazıları
   for (const c of cizgiler) {
-    svg.append(svgEl('line', { x1: sol, x2: W - sag, y1: y(c.v), y2: y(c.v), stroke: c.renk || '#24272c', 'stroke-width': 1, 'stroke-dasharray': c.renk ? '4 4' : '' }));
-    const tx = svgEl('text', { x: sol - 6, y: y(c.v) + 4, 'text-anchor': 'end', 'font-size': 10.5, fill: '#8b8f96' }); tx.textContent = c.etiket; svg.append(tx);
+    svg.append(svgEl('line', { x1: sol, x2: W - sag, y1: y(c.v), y2: y(c.v), stroke: c.renk || 'var(--line)', 'stroke-width': 1, 'stroke-dasharray': c.renk ? '4 4' : '' }));
+    const tx = svgEl('text', { x: sol - 6, y: y(c.v) + 4, 'text-anchor': 'end', 'font-size': 10.5, fill: 'var(--muted)' }); tx.textContent = c.etiket; svg.append(tx);
   }
   for (let h = Math.ceil(bas / 3 / 3600e3) * 3 * 3600e3; h <= simdi; h += 3 * 3600e3) {
-    const tx = svgEl('text', { x: x(h), y: H - 3, 'text-anchor': 'middle', 'font-size': 10.5, fill: '#8b8f96' }); tx.textContent = saatDk(h); svg.append(tx);
+    const tx = svgEl('text', { x: x(h), y: H - 3, 'text-anchor': 'middle', 'font-size': 10.5, fill: 'var(--muted)' }); tx.textContent = saatDk(h); svg.append(tx);
   }
   kap.querySelector('figcaption b').textContent = veri.length ? bicim(deger(veri[veri.length - 1])) : '';
   if (!veri.length) {
-    const tx = svgEl('text', { x: (W + sol) / 2, y: H / 2, 'text-anchor': 'middle', 'font-size': 12, fill: '#8b8f96' });
+    const tx = svgEl('text', { x: (W + sol) / 2, y: H / 2, 'text-anchor': 'middle', 'font-size': 12, fill: 'var(--muted)' });
     tx.textContent = 'Henüz ölçüm yok'; svg.append(tx); return;
   }
   // 3 dakikadan uzun boşlukta çizgiyi kes (telefon bağlı değildi)
   let yol = '';
   veri.forEach((o, i) => { yol += (i && o.t - veri[i - 1].t < 180e3 ? 'L' : 'M') + x(o.t).toFixed(1) + ' ' + y(deger(o)).toFixed(1); });
-  svg.append(svgEl('path', { d: yol, fill: 'none', stroke: '#ff5a36', 'stroke-width': 2, 'stroke-linejoin': 'round', 'stroke-linecap': 'round' }));
+  svg.append(svgEl('path', { d: yol, fill: 'none', stroke: 'var(--tung)', 'stroke-width': 2, 'stroke-linejoin': 'round', 'stroke-linecap': 'round' }));
   const son = veri[veri.length - 1];
-  svg.append(svgEl('circle', { cx: x(son.t), cy: y(deger(son)), r: 4, fill: '#ff5a36', stroke: '#17191c', 'stroke-width': 2 }));
+  svg.append(svgEl('circle', { cx: x(son.t), cy: y(deger(son)), r: 4, fill: 'var(--tung)', stroke: 'var(--ink2)', 'stroke-width': 2 }));
   // fareyle üzerine gelince en yakın ölçüm
-  const cizgi = svgEl('line', { y1: ust, y2: H - alt, stroke: '#4a4f57', 'stroke-width': 1, visibility: 'hidden' });
-  const nokta = svgEl('circle', { r: 4, fill: '#ff5a36', stroke: '#17191c', 'stroke-width': 2, visibility: 'hidden' });
+  const cizgi = svgEl('line', { y1: ust, y2: H - alt, stroke: 'var(--line2)', 'stroke-width': 1, visibility: 'hidden' });
+  const nokta = svgEl('circle', { r: 4, fill: 'var(--tung)', stroke: 'var(--ink2)', 'stroke-width': 2, visibility: 'hidden' });
   svg.append(cizgi, nokta);
   svg.onmousemove = (e) => {
     const r = svg.getBoundingClientRect(), mx = (e.clientX - r.left) * W / r.width;
@@ -978,7 +978,7 @@ function grafikleriCiz() {
   grafikCiz($('grafikIsi'), {
     deger: (o) => o.c, bicim: (v) => v.toFixed(1) + ' °C',
     alan: (l) => [Math.min(25, ...l.map((v) => v - 2)), Math.max(46, ...l.map((v) => v + 2))],
-    cizgiler: [{ v: 30, etiket: '30°' }, { v: 40, etiket: '40°', renk: '#f2b84b' }, { v: 43, etiket: '43°', renk: '#ef5350' }],
+    cizgiler: [{ v: 30, etiket: '30°' }, { v: 40, etiket: '40°', renk: 'var(--warn)' }, { v: 43, etiket: '43°', renk: 'var(--bad)' }],
   });
 }
 window.addEventListener('resize', () => $('p-bakim').classList.contains('active') && grafikleriCiz());
