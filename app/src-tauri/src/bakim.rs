@@ -238,6 +238,17 @@ fn ciktiyi_bol(metin: &str) -> Vec<(String, String)> {
     sonuc
 }
 
+// Wi-Fi adresi başka bir telefona geçse bile her grubu aynı kabukta doğrula.
+fn korumali_paket_betigi(betik: &str) -> String {
+    let uyari = metin!(
+        "Paket işlemleri yalnızca Samsung Galaxy A42 (SM-A426B) için kullanılabilir.",
+        "Package operations are only available on Samsung Galaxy A42 (SM-A426B)."
+    );
+    format!(
+        r#"[ "$(getprop ro.product.model)" = "SM-A426B" ] || {{ echo '{uyari}' >&2; exit 1; }}; {betik}"#
+    )
+}
+
 /// Paketleri kaldırır (pm uninstall --user 0) ya da geri yükler (install-existing).
 /// Yalnızca paketler.json'daki paketlere izin verilir. 8'li gruplar halinde çalışır
 /// ve her gruptan sonra "bakim" ilerleme olayı yollar.
@@ -278,6 +289,7 @@ pub async fn paket_islem(
             })
             .collect();
         betik += "true";
+        let betik = korumali_paket_betigi(&betik);
         let cikti = adb
             .calistir(Some(seri), &["shell", &betik], Duration::from_secs(120))
             .await?;
@@ -313,6 +325,7 @@ pub async fn paket_islem(
                 .map(|p| format!("echo @@{p}; pm disable-user --user 0 {p} 2>&1; "))
                 .collect::<String>()
                 + "true";
+            let betik = korumali_paket_betigi(&betik);
             let cikti = adb
                 .calistir(Some(seri), &["shell", &betik], Duration::from_secs(60))
                 .await?;

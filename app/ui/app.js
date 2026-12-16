@@ -100,6 +100,7 @@ let durumZamanlayici = null;
 const hazirMi = () => cihazListesi.some((c) => c.durum === 'device');
 
 function baglantiGoster() {
+  temizlikModeli(null);
   const hazir = cihazListesi.filter((c) => c.durum === 'device');
   const izinBekleyen = cihazListesi.find((c) => c.durum === 'unauthorized');
   const el = $('cBaglanti');
@@ -140,7 +141,17 @@ function baglantiGoster() {
 }
 
 async function durumYenile() {
-  try { const d = await invoke('telefon_durumu'); if (d) durumGoster(d); } catch (e) { console.warn('durum', e); }
+  const cihazlar = cihazListesi;
+  try {
+    const d = await invoke('telefon_durumu');
+    if (cihazlar !== cihazListesi) return;
+    temizlikModeli(d?.model);
+    if (d) durumGoster(d);
+  } catch (e) {
+    if (cihazlar !== cihazListesi) return;
+    temizlikModeli(null);
+    console.warn('durum', e);
+  }
   clearTimeout(durumZamanlayici);
   if (hazirMi()) durumZamanlayici = setTimeout(durumYenile, 5000);
 }
@@ -660,6 +671,16 @@ listen('aktarim', (e) => {
 
 // ------------------------------------------------------------- bakım
 let bakim = null, bakimYuklendi = false, bakimMesgul = false;
+let temizlikAcik = false;
+
+function temizlikModeli(model) {
+  const acik = model === 'SM-A426B' && hazirMi();
+  if (acik === temizlikAcik) return;
+  temizlikAcik = acik;
+  $('temizlikUyari').hidden = acik;
+  for (const id of ['tOzet', 'temizlikIpucu', 'gruplar']) $(id).hidden = !acik;
+  if (bakim) bakimCiz();
+}
 const acikGruplar = new Set();
 const bmsg = (id, t, hata) => { const m = $(id); m.textContent = t || ''; m.classList.toggle('err', !!hata); };
 const temiz = (p) => p.durum === 'kaldirildi' || p.durum === 'devre_disi';
@@ -733,8 +754,8 @@ function bakimCiz() {
     d.append(sum, liste);
     kap.append(d);
   }
-  $('btnHepsiKaldir').hidden = y === 0;
-  $('btnHepsiGeri').hidden = k === 0;
+  $('btnHepsiKaldir').hidden = !temizlikAcik || y === 0;
+  $('btnHepsiGeri').hidden = !temizlikAcik || k === 0;
 
   // ayarlar
   const govde = $('ayarGovde');
@@ -766,7 +787,7 @@ function bakimCiz() {
 }
 
 async function paketIslem(paketler, kaldir, grupAdi) {
-  if (!paketler.length) return;
+  if (!temizlikAcik || !paketler.length) return;
   if (paketler.length > 1) {
     const ne = grupAdi ? t('paket.grupNe', { grup: grupAdi, n: paketler.length }) : t('paket.ne', { n: paketler.length });
     const ok = await onayla(t(kaldir ? 'paket.kaldirBaslik' : 'paket.geriBaslik'),

@@ -229,6 +229,8 @@ const M = {
 
   // ---- bakım: temizlik
   'bakim.temizlik': ['Temizlik', 'Cleanup'],
+  'bakim.temizlikUyari': ['Paket temizliği ve geri yükleme yalnızca Samsung Galaxy A42 (SM-A426B) için açık. Bu liste Google Play Store’u da içerir.',
+    'Package cleanup and restoration are only available on Samsung Galaxy A42 (SM-A426B). The list includes the Google Play Store.'],
   'bakim.hepsiGeri': ['Hepsini geri yükle', 'Restore all'],
   'bakim.hepsiKaldir': ['Hepsini kaldır', 'Remove all'],
   'bakim.temizlikIpucu': ['Paketler yalnızca bu kullanıcı için kaldırılır, telefondan silinmez; istediğin an geri yüklenebilir. Fabrika ayarlarına sıfırlama hepsini geri getirir.',

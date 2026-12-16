@@ -191,18 +191,19 @@
       </div>
       <div class="card bolum">
         <div class="bas">
-          <h3 data-t="bakim.temizlik">Temizlik</h3><span class="alt-metin" id="tOzet"></span><span class="bosluk"></span>
+          <h3 data-t="bakim.temizlik">Temizlik</h3><span class="alt-metin" id="tOzet" hidden></span><span class="bosluk"></span>
           <button class="btn" id="btnBYenile" data-t="genel.yenile">Yenile</button>
-          <button class="btn" id="btnHepsiGeri" data-t="bakim.hepsiGeri">Hepsini geri yükle</button>
-          <button class="btn danger" id="btnHepsiKaldir" data-t="bakim.hepsiKaldir">Hepsini kaldır</button>
+          <button class="btn" id="btnHepsiGeri" data-t="bakim.hepsiGeri" hidden>Hepsini geri yükle</button>
+          <button class="btn danger" id="btnHepsiKaldir" data-t="bakim.hepsiKaldir" hidden>Hepsini kaldır</button>
         </div>
-        <p class="hint" data-t="bakim.temizlikIpucu">Paketler yalnızca bu kullanıcı için kaldırılır, telefondan silinmez; istediğin an geri yüklenebilir. Fabrika ayarlarına sıfırlama hepsini geri getirir.</p>
+        <p class="hint" id="temizlikUyari" data-t="bakim.temizlikUyari"></p>
+        <p class="hint" id="temizlikIpucu" data-t="bakim.temizlikIpucu" hidden>Paketler yalnızca bu kullanıcı için kaldırılır, telefondan silinmez; istediğin an geri yüklenebilir. Fabrika ayarlarına sıfırlama hepsini geri getirir.</p>
         <div class="ilerleme" id="bIlerleme" hidden>
           <div class="ust"><b id="bPaket"></b><span id="bSayi"></span></div>
           <div class="cubuk"><i id="bBar"></i></div>
         </div>
         <p class="msg" id="bMsg"></p>
-        <div id="gruplar"></div>
+        <div id="gruplar" hidden></div>
       </div>
       <div class="ikili">
         <div class="card">
