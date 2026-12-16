@@ -1,6 +1,6 @@
 [package]
 name = "capone"
-version = "0.1.0"
+version = "0.2.0"
 description = "Capone: telefonu kameraya çeviren masaüstü uygulaması (canlı görüntü, kayıt aktarma, bakım, konsol)"
 edition = "2021"
 license = "MIT"
