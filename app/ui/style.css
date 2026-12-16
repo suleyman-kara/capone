@@ -133,16 +133,51 @@ canvas { display: block; width: 100%; height: 100%; touch-action: none; cursor: 
 .overlay { position: absolute; inset: 0; display: flex; flex-direction: column; gap: 14px; align-items: center;
   justify-content: center; text-align: center; padding: 20px; color: var(--silver); background: #0b0c0f; white-space: pre-wrap; }
 .badge-live, .fps, .badge-kayit { position: absolute; top: 14px; align-items: center; gap: 6px; padding: 3px 9px; border-radius: 4px;
-  font: 700 13px/1.2 var(--disp); letter-spacing: .1em; background: rgba(10, 10, 12, .68); color: var(--silver); }
+  font: 700 13px/1.2 var(--disp); letter-spacing: .1em; background: rgba(10, 10, 12, .68); color: var(--silver);
+  pointer-events: none; /* rozetler altındaki telefon düğmelerine dokunmayı engellemesin */ }
 .badge-live { left: 14px; display: none; }
 .badge-live.on { display: flex; }
 .badge-live i { width: 7px; height: 7px; border-radius: 50%; background: var(--tung); }
-.fps { right: 14px; display: none; font-weight: 600; letter-spacing: .06em; color: var(--muted); }
+.fps { right: 48px; display: none; font-weight: 600; letter-spacing: .06em; color: var(--muted); }
 .fps.on { display: block; }
 .badge-kayit { top: 44px; left: 14px; display: flex; gap: 8px; background: var(--rec); color: #fff; }
 .badge-kayit[hidden] { display: none; }
 .badge-kayit i { width: 8px; height: 8px; border-radius: 50%; background: #fff; animation: nabiz 1.2s infinite; }
 .badge-kayit b { font-weight: 800; font-size: 15px; letter-spacing: .04em; font-variant-numeric: tabular-nums; }
+
+/* "Ayrı pencerede aç" düğmesi: sağ üst köşede, fps etiketinin yanında (alt köşeler telefonun kısayollarına denk gelir) */
+.ayir { position: absolute; right: 12px; top: 11px; width: 28px; height: 28px; display: grid; place-items: center; padding: 0;
+  border: 1px solid rgba(201, 197, 188, .22); border-radius: 5px; background: rgba(10, 10, 12, .68); color: var(--silver);
+  cursor: pointer; opacity: .7; transition: opacity .15s, color .15s, border-color .15s; }
+.screen:hover .ayir, .ayir:focus-visible { opacity: 1; }
+.ayir:hover { color: var(--tung); border-color: var(--tung); }
+.ayir svg, .g-btn svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.overlay.ayrik { background: #0b0c0f repeating-linear-gradient(-24deg, rgba(232, 168, 74, .05) 0 22px, transparent 22px 48px); }
+.overlay.ayrik #ovText { font: 700 24px/1.15 var(--disp); letter-spacing: .04em; color: var(--text); }
+
+/* Ayrı görüntü penceresi: yalnızca telefon ekranı, çerçevesiz; fare oynayınca ince bir şerit belirir */
+.g-serit { display: none; }
+body.k-goruntu { background: #000; }
+body.k-goruntu .marki, body.k-goruntu .panel, body.k-goruntu .bant, body.k-goruntu .ayir, body.k-goruntu .fps,
+body.k-goruntu .badge-live { display: none !important; }
+body.k-goruntu .live { grid-template-columns: minmax(0, 1fr); }
+body.k-goruntu .stage { padding: 0; background: #000; }
+body.k-goruntu .stage::before { display: none; }
+body.k-goruntu .screen { flex: none; border-radius: 0; box-shadow: none; aspect-ratio: auto;
+  width: min(100vw, 100vh * var(--arw, 720) / var(--arh, 1600)); height: min(100vh, 100vw * var(--arh, 1600) / var(--arw, 720)); max-width: none; }
+body.k-goruntu .empty { padding: 16px; }
+body.k-goruntu .empty-logo { width: 64px; height: 64px; }
+body.k-goruntu .g-serit { position: fixed; top: 0; left: 0; right: 0; z-index: 30; display: flex; align-items: center; gap: 4px;
+  height: 34px; padding: 0 4px 0 12px; background: linear-gradient(rgba(12, 13, 16, .92), rgba(12, 13, 16, .72));
+  border-bottom: 1px solid rgba(232, 168, 74, .35); opacity: 0; transform: translateY(-100%); transition: opacity .18s, transform .18s; }
+body.k-goruntu .g-serit.gorunur, body.k-goruntu .g-serit:hover { opacity: 1; transform: none; }
+.g-ad { font: 800 15px/1 var(--disp); letter-spacing: .14em; color: var(--silver); cursor: default; }
+.g-btn { width: 28px; height: 26px; display: grid; place-items: center; padding: 0; border: 0; border-radius: 5px;
+  background: none; color: var(--silver); cursor: pointer; }
+.g-btn:hover { background: rgba(255, 255, 255, .08); color: var(--text); }
+.g-btn.on { color: var(--tung); }
+.g-btn.on svg { fill: rgba(232, 168, 74, .25); }
+body.k-goruntu .badge-kayit { top: auto; bottom: 12px; left: 12px; }
 
 .panel { border-left: 1px solid var(--line); background: var(--ink2); padding: 18px 20px; overflow-y: auto; display: flex; flex-direction: column; gap: 16px; }
 .psec { display: flex; flex-direction: column; gap: 9px; }

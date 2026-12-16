@@ -12,12 +12,12 @@ mod scrcpy;
 mod wifi;
 
 use adb::{Adb, Cihaz, Izleyici};
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use std::path::PathBuf;
 use std::sync::Arc;
 use std::time::Duration;
 use tauri::ipc::{Channel, InvokeResponseBody};
-use tauri::{AppHandle, Manager, State};
+use tauri::{AppHandle, Emitter, Manager, State, WebviewUrl, WebviewWindowBuilder, WindowEvent};
 
 /// Uygulama genelinde paylaşılan durum.
 struct Uygulama {
@@ -178,6 +178,84 @@ async fn kamera_ac(u: State<'_, Uygulama>, kip: String) -> Result<(), String> {
         adb.shell(&c.seri, "input tap 517 1200").await?;
     }
     Ok(())
+}
+
+// ------------------------------------------------------------------ ayrı görüntü penceresi
+
+/// Telefon ekranını kendi penceresinde gösteren pencerenin etiketi. Aynı index.html açılır;
+/// arayüz bu etiketi görünce yalnızca görüntü kipine geçer.
+const GORUNTU: &str = "goruntu";
+
+/// Pencerenin kayıtlı konumu ve iç boyutu (fiziksel piksel).
+#[derive(Deserialize, Clone, Copy, Debug)]
+struct Konum {
+    x: i32,
+    y: i32,
+    w: u32,
+    h: u32,
+}
+
+/// Kayıtlı pencere bir ekranla en az 60x60 px kesişiyor mu? (ekran sökülmüşse pencere kaybolmasın)
+fn ekranda_mi(k: &Konum, ekranlar: &[(i32, i32, u32, u32)]) -> bool {
+    const PAY: i64 = 60;
+    ekranlar.iter().any(|&(ex, ey, ew, eh)| {
+        let gen =
+            (k.x as i64 + k.w as i64).min(ex as i64 + ew as i64) - (k.x as i64).max(ex as i64);
+        let yuk =
+            (k.y as i64 + k.h as i64).min(ey as i64 + eh as i64) - (k.y as i64).max(ey as i64);
+        gen >= PAY && yuk >= PAY
+    })
+}
+
+#[tauri::command]
+async fn goruntu_penceresi_ac(
+    app: AppHandle,
+    konum: Option<Konum>,
+    ustte: bool,
+) -> Result<(), String> {
+    if let Some(w) = app.get_webview_window(GORUNTU) {
+        let _ = w.unminimize();
+        return w.set_focus().map_err(|e| e.to_string());
+    }
+    let w = WebviewWindowBuilder::new(&app, GORUNTU, WebviewUrl::App("index.html".into()))
+        .title("Capone · Görüntü")
+        .decorations(false)
+        .shadow(true)
+        .inner_size(351.0, 780.0)
+        .min_inner_size(150.0, 240.0)
+        .always_on_top(ustte)
+        .background_color(tauri::window::Color(0, 0, 0, 255))
+        .visible(false)
+        .build()
+        .map_err(|e| format!("görüntü penceresi açılamadı: {e}"))?;
+    let ekranlar: Vec<_> = app
+        .available_monitors()
+        .unwrap_or_default()
+        .iter()
+        .map(|m| {
+            let (p, s) = (m.position(), m.size());
+            (p.x, p.y, s.width, s.height)
+        })
+        .collect();
+    match konum.filter(|k| k.w >= 100 && k.h >= 100 && ekranda_mi(k, &ekranlar)) {
+        Some(k) => {
+            let _ = w.set_size(tauri::PhysicalSize::new(k.w, k.h));
+            let _ = w.set_position(tauri::PhysicalPosition::new(k.x, k.y));
+        }
+        None => {
+            let _ = w.center();
+        }
+    }
+    w.show().map_err(|e| e.to_string())?;
+    let _ = w.set_focus();
+    Ok(())
+}
+
+#[tauri::command]
+fn goruntu_penceresi_kapat(app: AppHandle) {
+    if let Some(w) = app.get_webview_window(GORUNTU) {
+        let _ = w.close();
+    }
 }
 
 // ------------------------------------------------------------------ kayıtlar
@@ -370,6 +448,19 @@ fn main() {
             });
             Ok(())
         })
+        .on_window_event(|w, olay| match (w.label(), olay) {
+            // ayrı pencere kapandı: görüntü ana pencereye dönsün
+            (GORUNTU, WindowEvent::Destroyed) => {
+                let _ = w.app_handle().emit_to("main", "goruntu_kapandi", ());
+            }
+            // ana pencere kapanırken ayrı pencere de kapansın (yoksa uygulama açık kalır)
+            ("main", WindowEvent::CloseRequested { .. }) => {
+                if let Some(g) = w.app_handle().get_webview_window(GORUNTU) {
+                    let _ = g.destroy();
+                }
+            }
+            _ => {}
+        })
         .invoke_handler(tauri::generate_handler![
             bilgi,
             cihazlar,
@@ -380,6 +471,8 @@ fn main() {
             tus,
             ekran_gucu,
             kamera_ac,
+            goruntu_penceresi_ac,
+            goruntu_penceresi_kapat,
             kayit_listesi,
             kayit_aktar,
             aktarim_iptal,
@@ -416,6 +509,25 @@ fn main() {
 
 #[cfg(test)]
 mod testler {
+    use super::{ekranda_mi, Konum};
+
+    #[test]
+    fn kayitli_pencere_ekranda_mi() {
+        let ekranlar = [(0, 0, 1920, 1080), (1920, 0, 2560, 1440)];
+        let k = |x, y| Konum {
+            x,
+            y,
+            w: 400,
+            h: 800,
+        };
+        assert!(ekranda_mi(&k(100, 100), &ekranlar));
+        assert!(ekranda_mi(&k(3000, 200), &ekranlar)); // ikinci ekran
+        assert!(ekranda_mi(&k(-340, 100), &ekranlar)); // 60 px görünüyor
+        assert!(!ekranda_mi(&k(-350, 100), &ekranlar)); // yalnız 50 px
+        assert!(!ekranda_mi(&k(5000, 100), &ekranlar)); // sökülmüş ekran
+        assert!(!ekranda_mi(&k(100, 100), &[]));
+    }
+
     #[test]
     fn surum_tek_kaynaktan() {
         // Sürüm Cargo.toml'da; tauri.conf.json aynı değeri taşımalı (release.yml etiketle de karşılaştırır).

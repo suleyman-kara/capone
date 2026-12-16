@@ -47,6 +47,19 @@
             <div class="badge-live" id="live"><i></i>CANLI</div>
             <div class="badge-kayit" id="rec" hidden><i></i>KAYIT <b id="recSure">0:00</b></div>
             <div class="fps" id="fps"></div>
+            <button class="ayir" id="btnAyir" title="Ayrı pencerede aç" aria-label="Ayrı pencerede aç">
+              <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M8 4H4.5A1.5 1.5 0 0 0 3 5.5v10A1.5 1.5 0 0 0 4.5 17h10a1.5 1.5 0 0 0 1.5-1.5V12M11 3h6v6M17 3l-7.5 7.5"/></svg>
+            </button>
+            <div class="g-serit" id="gSerit" data-tauri-drag-region>
+              <span class="g-ad" data-tauri-drag-region>CAPONE</span>
+              <span class="grow" data-tauri-drag-region></span>
+              <button class="g-btn" id="gUstte" title="Her zaman üstte" aria-label="Her zaman üstte">
+                <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M7.5 2.5h5M8.5 2.5v5L5.5 11h9l-3-3.5v-5M10 11v6.5"/></svg>
+              </button>
+              <button class="g-btn" id="gGeri" title="Ana pencereye geri getir" aria-label="Ana pencereye geri getir">
+                <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 5l10 10M15 5L5 15"/></svg>
+              </button>
+            </div>
             <div class="overlay" id="overlay">
               <div id="ovText">Canlı görüntü kapalı</div>
               <button class="btn primary" id="ovStart">Canlı görüntüyü başlat</button>

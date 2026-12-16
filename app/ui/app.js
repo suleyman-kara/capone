@@ -1,7 +1,13 @@
 'use strict';
 const { invoke: tauriInvoke, Channel } = window.__TAURI__.core;
-const { listen } = window.__TAURI__.event;
+const { listen, emit } = window.__TAURI__.event;
 const $ = (id) => document.getElementById(id);
+
+// Aynı sayfa iki pencerede açılır: ana pencere ("main") ve telefon ekranını tek başına
+// gösteren ayrı pencere ("goruntu"). Görüntü kipinde yalnızca ekran ve kayıt rozeti kalır.
+const PENCERE = window.__TAURI__.window.getCurrentWindow();
+const GORUNTU_KIP = PENCERE.label === 'goruntu';
+if (GORUNTU_KIP) { document.body.classList.add('k-goruntu'); document.title = 'Capone · Görüntü'; }
 
 // ------------------------------------------------------------- ayarlar (kalıcı)
 const ayar = {
@@ -13,12 +19,12 @@ const ayar = {
 function sekmeAc(ad) {
   document.querySelectorAll('.tab').forEach((x) => x.classList.toggle('active', x.dataset.tab === ad));
   document.querySelectorAll('.page').forEach((p) => p.classList.toggle('active', p.id === 'p-' + ad));
-  ayar.koy('sekme', ad);
+  if (!GORUNTU_KIP) ayar.koy('sekme', ad);
   if (ad === 'kayitlar') setTimeout(() => hazirMi() && kayitYenile(), 0);
   if (ad === 'bakim') setTimeout(() => { bakimAc(); grafikleriCiz(); }, 0);
 }
 document.querySelectorAll('.tab').forEach((b) => b.addEventListener('click', () => sekmeAc(b.dataset.tab)));
-sekmeAc(ayar.al('sekme', 'canli'));
+sekmeAc(GORUNTU_KIP ? 'canli' : ayar.al('sekme', 'canli'));
 
 // ------------------------------------------------------------- yardımcılar
 function chip(el, text, cls) {
@@ -34,11 +40,12 @@ function mesaj(t, hata) { const m = $('msg'); m.textContent = t || ''; m.classLi
 // ------------------------------------------------------------- günlük
 // Her komut çağrısı ve hatası buraya düşer (Konsol sekmesinin sağında görünür).
 const gunlukler = [];
-const SESSIZ = new Set(['bilgi', 'cihazlar', 'telefon_durumu', 'dokun', 'tus', 'kayit_listesi', 'bakim_durumu', 'pil_raporu',
+const SESSIZ = new Set(['goruntu_penceresi_kapat', 'bilgi', 'cihazlar', 'telefon_durumu', 'dokun', 'tus', 'kayit_listesi', 'bakim_durumu', 'pil_raporu',
   'klasor_ac', 'aktarim_iptal', 'konsol_calistir', 'konsol_durdur']);
 const KOMUT_AD = {
   yayin_baslat: () => 'Canlı görüntü başladı',
   yayin_durdur: () => 'Canlı görüntü durdu',
+  goruntu_penceresi_ac: () => 'Görüntü ayrı pencerede açıldı',
   ekran_gucu: (a) => (a.acik ? 'Telefon ekranı açıldı' : 'Telefon ekranı kapatıldı'),
   kamera_ac: (a) => (a.kip === 'video' ? 'Kamera video modunda açıldı' : 'Kamera fotoğraf modunda açıldı'),
   kayit_aktar: (a, r) => r ? (r.iptal ? 'Aktarım iptal edildi' : `Aktarım bitti: ${r.kopyalanan} dosya kopyalandı`) + (r.silinen ? `, ${r.silinen} telefondan silindi` : '') : 'Aktarım',
@@ -122,11 +129,12 @@ function baglantiGoster() {
       : 'Telefonu USB kablosuyla bağla. USB hata ayıklama açık olmalı.';
     ['cBatarya', 'cSicaklik', 'cAlan', 'cModel'].forEach((id) => chip($(id), null));
     $('bant').hidden = true; kayitBas = null; kayitSayaci();
-  } else if (!yayinIsteniyor && !yayinAcik && $('autoStart').checked) {
+  } else if (!yayinIsteniyor && !yayinAcik && !ayriPencere && (GORUNTU_KIP || $('autoStart').checked)) {
     yayinBaslat();
   }
   clearTimeout(durumZamanlayici);
-  if (hazir.length) durumYenile();
+  // telefon durumunu yalnızca ana pencere okur; ayrı pencereye olayla gönderir
+  if (hazir.length && !GORUNTU_KIP) durumYenile();
   wifiGuncelle();
   if (typeof konsolGuncelle === 'function') konsolGuncelle();
 }
@@ -164,6 +172,7 @@ function durumGoster(d) {
   $('kIp').textContent = d.ip || '–';
   telefonWifi = !!d.wifi_acik; wifiGuncelle();
   standGuncelle(d);
+  if (ayriPencere) emit('durum', { kayit: d.kayit || {} }).catch(() => {});
 }
 
 // ------------------------------------------------------------- canlı görüntü
@@ -193,7 +202,7 @@ function yeniDecoder() {
 }
 
 function ortu(metin, buton = true, butonMetni = 'Canlı görüntüyü başlat') {
-  $('overlay').hidden = false; $('ovText').textContent = metin;
+  $('overlay').hidden = false; $('overlay').classList.toggle('ayrik', ayriPencere); $('ovText').textContent = metin;
   $('ovStart').hidden = !buton; $('ovStart').textContent = butonMetni;
 }
 
@@ -214,6 +223,8 @@ async function yayinBaslat() {
       case 1: // oturum
         videoW = dv.getUint32(1); videoH = dv.getUint32(5);
         $('screen').style.setProperty('--ar', videoW + ' / ' + videoH);
+        $('screen').style.setProperty('--arw', videoW); $('screen').style.setProperty('--arh', videoH);
+        if (GORUNTU_KIP) setTimeout(oranaOtur, 0);
         hazir = false; kareBekle = true;
         break;
       case 2: // config (SPS/PPS)
@@ -267,6 +278,7 @@ async function yayinBitti(no, sebep) {
 }
 
 async function yayinDurdur() {
+  if (ayriPencere) { geriDonunceBaslat = false; await invoke('goruntu_penceresi_kapat').catch(() => {}); }
   yayinIsteniyor = false; yayinAcik = false; oturumNo++;
   clearTimeout(yenidenDeneme);
   $('live').classList.remove('on'); $('fps').classList.remove('on');
@@ -300,7 +312,7 @@ $('kHome').onclick = () => tus(3);
 $('kWake').onclick = () => (yayinAcik ? invoke('ekran_gucu', { acik: true }) : tus(224)).catch((e) => mesaj(String(e), true));
 $('btnPhoto').onclick = () => invoke('kamera_ac', { kip: 'foto' }).catch((e) => mesaj(String(e), true));
 $('btnVideo').onclick = () => invoke('kamera_ac', { kip: 'video' }).catch((e) => mesaj(String(e), true));
-$('btnStart').onclick = $('ovStart').onclick = yayinBaslat;
+$('btnStart').onclick = $('ovStart').onclick = () => (ayriPencere ? geriGetir() : yayinBaslat());
 $('btnStop').onclick = yayinDurdur;
 
 for (const [id, anahtar] of [['quality', 'kalite'], ['screenOff', 'ekranKapat'], ['autoStart', 'otoBaslat']]) {
@@ -309,8 +321,11 @@ for (const [id, anahtar] of [['quality', 'kalite'], ['screenOff', 'ekranKapat'],
   if (v != null) { if (el.type === 'checkbox') el.checked = v; else el.value = v; }
   el.addEventListener('change', () => ayar.koy(anahtar, el.type === 'checkbox' ? el.checked : el.value));
 }
-$('quality').addEventListener('change', () => { if (yayinIsteniyor) yayinBaslat(); });
-$('screenOff').addEventListener('change', () => { if (yayinAcik) invoke('ekran_gucu', { acik: !$('screenOff').checked }).catch(() => {}); });
+$('quality').addEventListener('change', () => {
+  if (ayriPencere) emit('kalite', $('quality').value).catch(() => {});
+  else if (yayinIsteniyor) yayinBaslat();
+});
+$('screenOff').addEventListener('change', () => { if (yayinAcik || ayriPencere) invoke('ekran_gucu', { acik: !$('screenOff').checked }).catch(() => {}); });
 
 document.addEventListener('keydown', (e) => {
   if (!document.getElementById('p-canli').classList.contains('active')) return;
@@ -318,6 +333,116 @@ document.addEventListener('keydown', (e) => {
   if (e.code === 'Space') { e.preventDefault(); tus(25); kayitSonrasiYenile(); }
   if (e.code === 'Escape') tus(4);
 });
+
+// ------------------------------------------------------------- ayrı görüntü penceresi
+// scrcpy tek oturum açar: ayrı pencere açılınca ana pencere yayını bırakır, o pencere kendi
+// kanalıyla yeniden başlatır. Ayrı pencere kapanınca görüntü ana pencereye döner.
+let ayriPencere = false, geriDonunceBaslat = true;
+
+async function ayriPencereAc() {
+  if (ayriPencere) { invoke('goruntu_penceresi_ac', { konum: null, ustte: false }).catch(() => {}); return; } // öne getir
+  ayriPencere = true; geriDonunceBaslat = true; ayriDurum();
+  yayinIsteniyor = false; yayinAcik = false; oturumNo++;
+  clearTimeout(yenidenDeneme);
+  $('live').classList.remove('on'); $('fps').classList.remove('on');
+  ortu('Görüntü ayrı pencerede', true, 'Geri getir');
+  await invoke('yayin_durdur').catch(() => {});
+  try {
+    await invoke('goruntu_penceresi_ac', { konum: ayar.al('goruntuKonum', null), ustte: ayar.al('goruntuUstte', false) });
+  } catch (e) {
+    ayriPencere = false; ayriDurum(); mesaj(String(e), true);
+    yayinBaslat();
+  }
+}
+const geriGetir = () => invoke('goruntu_penceresi_kapat').catch(() => {});
+function ayriDurum() {
+  $('btnAyir').hidden = ayriPencere;
+  $('btnStart').textContent = ayriPencere ? 'Geri getir' : 'Başlat';
+}
+$('btnAyir').onclick = ayriPencereAc;
+
+if (!GORUNTU_KIP) {
+  listen('goruntu_kapandi', () => {
+    if (!ayriPencere) return;
+    ayriPencere = false; ayriDurum();
+    gunluk('bilgi', 'Görüntü ana pencereye döndü');
+    if (geriDonunceBaslat && hazirMi()) yayinBaslat(); else ortu('Canlı görüntü kapalı');
+    geriDonunceBaslat = true;
+  });
+  listen('durum_iste', () => hazirMi() && durumYenile());
+} else {
+  listen('durum', (e) => {
+    const k = e.payload.kayit;
+    kayitBas = k.suruyor && k.sure_sn != null ? Date.now() - k.sure_sn * 1000 : null;
+    kayitSayaci();
+  });
+  listen('kalite', (e) => { $('quality').value = e.payload; if (yayinIsteniyor) yayinBaslat(); });
+  emit('durum_iste').catch(() => {});
+
+  // ince şerit: fare oynayınca görünür, biraz sonra çekilir
+  const serit = $('gSerit');
+  let gizle = null;
+  const seritGoster = () => {
+    serit.classList.add('gorunur'); clearTimeout(gizle);
+    gizle = setTimeout(() => serit.matches(':hover') || serit.classList.remove('gorunur'), 1800);
+  };
+  document.addEventListener('pointermove', seritGoster);
+  serit.addEventListener('pointerleave', seritGoster);
+  seritGoster();
+
+  let ustte = ayar.al('goruntuUstte', false);
+  const ustteGoster = () => {
+    $('gUstte').classList.toggle('on', ustte);
+    $('gUstte').title = ustte ? 'Her zaman üstte: açık' : 'Her zaman üstte: kapalı';
+  };
+  ustteGoster();
+  $('gUstte').onclick = async () => {
+    try { await PENCERE.setAlwaysOnTop(!ustte); ustte = !ustte; ayar.koy('goruntuUstte', ustte); ustteGoster(); }
+    catch (e) { console.warn('üstte', e); }
+  };
+  $('gGeri').onclick = geriGetir;
+
+  // konum ve boyut hatırlansın (fiziksel piksel; Rust açarken aynen geri koyar)
+  let kaydetZ = null;
+  const konumKaydet = () => {
+    clearTimeout(kaydetZ);
+    kaydetZ = setTimeout(async () => {
+      try {
+        if (await PENCERE.isMinimized()) return;
+        const p = await PENCERE.outerPosition(), b = await PENCERE.innerSize();
+        if (b.width >= 100 && b.height >= 100) ayar.koy('goruntuKonum', { x: p.x, y: p.y, w: b.width, h: b.height });
+      } catch (e) { console.warn('konum', e); }
+    }, 400);
+  };
+  PENCERE.onMoved(konumKaydet);
+  let oranZ = null;
+  PENCERE.onResized(() => { konumKaydet(); clearTimeout(oranZ); oranZ = setTimeout(oranaOtur, 250); });
+}
+
+// Boyutlandırma bitince pencereyi telefonun en-boy oranına oturtur. Kullanıcı hangi kenarı
+// daha çok çektiyse o ölçü korunur; ekrana sığmazsa küçültülür. (Boyutlandırma sürerken
+// görüntü siyah kenarlarla doğru oranda kalır.)
+let sonBoyut = null;
+async function oranaOtur() {
+  try {
+    if (await PENCERE.isMinimized() || await PENCERE.isMaximized()) return;
+    const b = await PENCERE.innerSize();
+    const w = b.width, h = b.height, ar = videoW / videoH;
+    if (w < 50 || h < 50) return;
+    let yw, yh;
+    const dw = sonBoyut ? Math.abs(w - sonBoyut.w) / sonBoyut.w : 0;
+    const dh = sonBoyut ? Math.abs(h - sonBoyut.h) / sonBoyut.h : 0;
+    if (!sonBoyut) { const o = Math.min(w / ar, h); yh = o; yw = o * ar; } // ilk açılış/dönme: kutuya sığdır
+    else if (dw >= dh) { yw = w; yh = w / ar; }
+    else { yh = h; yw = h * ar; }
+    const dpr = window.devicePixelRatio || 1;
+    const azW = screen.availWidth * dpr, azH = screen.availHeight * dpr;
+    const k = Math.min(1, azW / yw, azH / yh);
+    yw = Math.round(yw * k); yh = Math.round(yh * k);
+    sonBoyut = { w: yw, h: yh };
+    if (Math.abs(yw - w) > 2 || Math.abs(yh - h) > 2) await PENCERE.setSize(new window.__TAURI__.dpi.PhysicalSize(yw, yh));
+  } catch (e) { console.warn('oran', e); }
+}
 
 // ------------------------------------------------------------- Wi-Fi
 let telefonWifi = false, wifiMesgul = false;
@@ -875,7 +1000,9 @@ function standGuncelle(d) {
 }
 
 // tetikleyiciye basınca kaydın başladığını beklemeden görelim
-function kayitSonrasiYenile() { [1500, 4000].forEach((ms) => setTimeout(() => hazirMi() && durumYenile(), ms)); }
+function kayitSonrasiYenile() {
+  [1500, 4000].forEach((ms) => setTimeout(() => hazirMi() && (GORUNTU_KIP ? emit('durum_iste').catch(() => {}) : durumYenile()), ms));
+}
 
 // ---- uyarı bandı
 let bantSeviye = null, bantGizli = null;
@@ -1001,5 +1128,5 @@ window.addEventListener('resize', () => $('p-bakim').classList.contains('active'
   await listen('cihazlar', (e) => { cihazListesi = e.payload; baglantiGoster(); });
   cihazListesi = await invoke('cihazlar');
   baglantiGoster();
-  if (!hazirMi() && wifiAdres()) setTimeout(() => !hazirMi() && wifiBaglan(true), 1500);
+  if (!GORUNTU_KIP && !hazirMi() && wifiAdres()) setTimeout(() => !hazirMi() && wifiBaglan(true), 1500);
 })();

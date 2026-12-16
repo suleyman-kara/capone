@@ -104,6 +104,7 @@ Repo kökünde yaklaşık 16 MB'lık `Capone.exe` oluşur. adb ve scrcpy sunucus
 | Durum | Üst şeritte bağlantı, batarya, sıcaklık (40 °C sarı, 43 °C kırmızı), boş alan, model (geniş pencerede); sürüm ve ADB bilgisi logonun üzerine gelince görünür |
 | Canlı görüntü | Telefon ekranı 30 fps, düşük gecikme. "Pil dostu" kalite 15 fps |
 | Dokunma | Görüntüye tıklamak telefonun ekranına dokunmak demek (mod değiştirme, zoom, ayarlar) |
+| Ayrı pencere | Görüntünün sağ üst köşesindeki düğme telefon ekranını kendi penceresinde açar: çerçevesiz, telefonun oranında boyutlanır, istenirse her zaman üstte. Dokunma, `Space`, `Esc` ve kayıt sayacı orada da çalışır; konum, boyut ve tercih hatırlanır. Pencere kapanınca görüntü ana pencereye döner |
 | Kamera butonları | Fotoğraf modu, Video modu, **Çek / Kaydı başlat-durdur** (`Space`), Geri (`Esc`), Ana ekran, Uyandır |
 | Ekranı kapat | Yayın sürerken telefonun ekranını kapatır; kayıt ve yayın sürer, pil harcaması azalır |
 | Otomatik başlat | Telefon takılınca canlı görüntü kendiliğinden başlar (ayarlar hatırlanır) |
