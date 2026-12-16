@@ -386,7 +386,7 @@ function onayla(baslik, metin, tamam = 'Tamam') {
 
 // ------------------------------------------------------------- kayıtlar
 let kayitlar = [], secili = new Set(), kayitYuklendi = false, aktariliyor = false;
-const insan = (b) => b >= 1e9 ? (b / 1e9).toFixed(1) + ' GB' : b >= 1e6 ? Math.round(b / 1e6) + ' MB' : Math.max(1, Math.round(b / 1e3)) + ' KB';
+const insan = (b) => b >= 1e9 ? (b / 1e9).toFixed(1) + ' GB' : b >= 1e6 ? Math.round(b / 1e6) + ' MB' : b > 0 ? Math.max(1, Math.round(b / 1e3)) + ' KB' : '0 KB';
 const sureYaz = (s) => s >= 3600 ? Math.floor(s / 3600) + ' sa ' + Math.round(s % 3600 / 60) + ' dk' : s >= 60 ? Math.floor(s / 60) + ' dk ' + Math.round(s % 60) + ' sn' : Math.round(s) + ' sn';
 const kmsg = (t, hata) => { const m = $('kMsg'); m.textContent = t || ''; m.classList.toggle('err', !!hata); };
 const gunAdi = (g) => { const d = new Date(g + 'T12:00:00'); return isNaN(d) ? g : d.toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', year: 'numeric', weekday: 'long' }); };
@@ -935,9 +935,15 @@ function grafikCiz(kap, { deger, alan, cizgiler, birim, bicim }) {
   const x = (t) => sol + (t - bas) / (simdi - bas) * (W - sol - sag);
   const y = (v) => ust + (1 - (v - y0) / (y1 - y0)) * (H - ust - alt);
   // ızgara ve eksen yazıları
+  // yakın çizgilerin etiketleri üst üste binmesin: aralarında en az 11 px kalsın
+  const ety = cizgiler.map((c) => y(c.v)).sort((a, b) => b - a), kayik = new Map();
+  for (let i = 1; i < ety.length; i++) {
+    const fark = ety[i - 1] - ety[i];
+    if (fark < 11) { kayik.set(ety[i - 1], (11 - fark) / 2); kayik.set(ety[i], -(11 - fark) / 2); }
+  }
   for (const c of cizgiler) {
     svg.append(svgEl('line', { x1: sol, x2: W - sag, y1: y(c.v), y2: y(c.v), stroke: c.renk || 'var(--line)', 'stroke-width': 1, 'stroke-dasharray': c.renk ? '4 4' : '' }));
-    const tx = svgEl('text', { x: sol - 6, y: y(c.v) + 4, 'text-anchor': 'end', 'font-size': 10.5, fill: 'var(--muted)' }); tx.textContent = c.etiket; svg.append(tx);
+    const tx = svgEl('text', { x: sol - 6, y: y(c.v) + 4 + (kayik.get(y(c.v)) || 0), 'text-anchor': 'end', 'font-size': 10.5, fill: 'var(--muted)' }); tx.textContent = c.etiket; svg.append(tx);
   }
   for (let h = Math.ceil(bas / 3 / 3600e3) * 3 * 3600e3; h <= simdi; h += 3 * 3600e3) {
     const tx = svgEl('text', { x: x(h), y: H - 3, 'text-anchor': 'middle', 'font-size': 10.5, fill: 'var(--muted)' }); tx.textContent = saatDk(h); svg.append(tx);
