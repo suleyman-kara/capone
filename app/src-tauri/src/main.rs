@@ -176,8 +176,28 @@ async fn ekran_gucu(u: State<'_, Uygulama>, acik: bool) -> Result<(), String> {
     u.yayin.ekran(acik).await
 }
 
+/// Galaxy A42'nin 720×1600 dikey düzenindeki VIDEO sekmesini ekran boyutuna ölçekler.
+fn video_noktasi(cikti: &str) -> Option<(u32, u32)> {
+    let boyut = |etiket: &str| {
+        cikti
+            .lines()
+            .find_map(|satir| satir.trim().strip_prefix(etiket))
+    };
+    // Android'de kullanıcı çözünürlüğü değiştirdiyse dokunma bu boyuta göre çalışır.
+    let etkin = boyut("Override size:").or_else(|| boyut("Physical size:"))?;
+    let (en, boy) = etkin.trim().split_once('x')?;
+    let en = en.trim().parse::<u32>().ok()?;
+    let boy = boy.trim().parse::<u32>().ok()?;
+    if en == 0 || boy == 0 {
+        return None;
+    }
+    let x = (f64::from(en) * 517.0 / 720.0).round() as u32;
+    let y = (f64::from(boy) * 1200.0 / 1600.0).round() as u32;
+    Some((x.min(en - 1), y.min(boy - 1)))
+}
+
 /// Kamerayı fotoğraf ya da video modunda açar. Samsung kamera VIDEO_CAMERA intent'ini
-/// yok saydığı için video modunda ekrandaki "VIDEO" sekmesine dokunulur (720x1600 dikey düzen).
+/// yok saydığı için video modunda ekrandaki "VIDEO" sekmesine dokunulur.
 #[tauri::command]
 async fn kamera_ac(u: State<'_, Uygulama>, kip: String) -> Result<(), String> {
     let adb = u.adb()?;
@@ -189,7 +209,14 @@ async fn kamera_ac(u: State<'_, Uygulama>, kip: String) -> Result<(), String> {
     .await?;
     if kip == "video" {
         tokio::time::sleep(Duration::from_millis(1500)).await;
-        adb.shell(&c.seri, "input tap 517 1200").await?;
+        let boyut = adb.shell(&c.seri, "wm size").await?;
+        let (x, y) = video_noktasi(&boyut).ok_or_else(|| {
+            metin!(
+                "Ekran boyutu okunamadı. Video sekmesine dokunulmadı.",
+                "Couldn't read the screen size. The Video tab wasn't tapped."
+            )
+        })?;
+        adb.shell(&c.seri, &format!("input tap {x} {y}")).await?;
     }
     Ok(())
 }
@@ -543,7 +570,29 @@ fn main() {
 
 #[cfg(test)]
 mod testler {
-    use super::{ekranda_mi, Konum};
+    use super::{ekranda_mi, video_noktasi, Konum};
+
+    #[test]
+    fn video_noktasi_olceklenir() {
+        assert_eq!(video_noktasi("Physical size: 720x1600"), Some((517, 1200)));
+        assert_eq!(video_noktasi("Physical size: 1080x1920"), Some((776, 1440)));
+        assert_eq!(
+            video_noktasi("Physical size: 1440x3200\r\nOverride size: 1080x2400\r\n"),
+            Some((776, 1800))
+        );
+    }
+
+    #[test]
+    fn gecersiz_boyutta_video_noktasi_yok() {
+        for cikti in [
+            "",
+            "Physical size: 0x1600",
+            "Physical size: 720x0",
+            "Physical size: 720x1600\nOverride size: ?",
+        ] {
+            assert_eq!(video_noktasi(cikti), None);
+        }
+    }
 
     #[test]
     fn kayitli_pencere_ekranda_mi() {
