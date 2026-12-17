@@ -18,3 +18,9 @@ node_modules/
 
 # Paketlenmiş tek dosya (".\telefon.ps1 Paketle" yeniden üretir)
 /Capone.exe
+
+# Yerel çekimler, demo çıktıları ve dağıtım arşivleri / Local media and archives
+/Capone-LinkedIn/
+/winget/*.zip
+/demo/__pycache__/
+/demo/.venv/

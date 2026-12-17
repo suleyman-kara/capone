@@ -1,5 +1,8 @@
 # Plan: Kamera Telefonu masaüstü uygulaması (Tauri 2 + Rust)
 
+> İlk geliştirme planı, 0–7 tamamlandı. Güncel çalışma kuralları [AGENTS.md](AGENTS.md), sürüm ve WinGet takibi [DEVIR.md](DEVIR.md) içinde.
+> Original roadmap, stages 0–7 complete. See [AGENTS.md](AGENTS.md) for working conventions and [DEVIR.en.md](DEVIR.en.md) for release and WinGet status.
+
 ## Amaç
 Telefon bir **standda**, USB ile bilgisayara bağlı ve şarjda dururken her şeyin tek bir Windows uygulamasından yapılması:
 canlı görüntü, kamera kontrolü, kayıt aktarma, bakım işleri ve bir konsol. Tarayıcı, Node sunucusu ya da PowerShell penceresi gerekmeyecek.
@@ -8,8 +11,8 @@ canlı görüntü, kamera kontrolü, kayıt aktarma, bakım işleri ve bir konso
 | Konu | Karar |
 |---|---|
 | Yapı | **Tauri 2**: Rust arka uç ve Windows'un WebView2 penceresi (kurulu, sürüm 158) |
-| Derleme | **rustup + MSVC Build Tools** (şu an ikisi de kurulu değil) |
-| Arayüz | `canli/index.html` uyarlanır; video çözücü (WebCodecs) aynen kalır |
+| Derleme | **rustup + MSVC Build Tools** |
+| Arayüz | `app/ui/` içinde HTML, CSS, JavaScript ve WebCodecs |
 | Bağlantı | Varsayılan USB (stand + şarj), Wi-Fi isteğe bağlı |
 | Konsol | Uygulama içinde sekme, script işleri butonla |
 | Paket listesi | Tek kaynak: `paketler.json`, hem `telefon.ps1` hem uygulama okur |
@@ -20,12 +23,15 @@ app/
   src-tauri/            Rust
     src/adb.rs          adb.exe'yi çalıştırma, cihaz bulma, takılıp çıkarılmayı izleme
     src/scrcpy.rs       sunucuyu gönderme, forward tcp:0, video/kontrol soketleri, mesajlar
-    src/stream.rs       video paketlerini Channel ile arayüze iletme (kopyasız, ham bayt)
-    src/files.rs        kayıt listesi, aktarım (boyut doğrulamalı), doğrulanmış silme
-    src/device.rs       batarya, sıcaklık, alan, ayarlar, Wi-Fi ADB
-    src/maintenance.rs  Temizle / Geri yükle / Pil testi / Pil raporu (telefon.ps1'den port)
-    src/console.rs      adb shell komutu çalıştırma, çıktıyı akış halinde verme, günlük
-    resources/          adb.exe + dll'ler + scrcpy-server (derlemede indirilir, repoya girmez)
+    src/main.rs         Tauri komutları, kamera ve ayrı pencere
+    src/kayitlar.rs     liste, aktarım, dosya boyutu doğrulaması ve silme
+    src/device.rs       batarya, sıcaklık, alan ve kayıt durumu
+    src/wifi.rs         Wi-Fi ADB
+    src/bakim.rs        paket işlemleri, pil ayarları ve raporu
+    src/konsol.rs       adb shell ve canlı çıktı
+    src/dil.rs          iki dilde Rust mesajları
+    src/gomulu.rs       gömülü araçları çıkarma
+    resources/          scrcpy-server (ADB depo kökündeki platform-tools/ içinde)
   ui/                   HTML/JS (fetch yerine Tauri invoke + Channel)
 ```
 Node sunucusunun yaptığı her şey Rust'a taşınır. Uygulama kapanınca telefondaki scrcpy sunucusu ve adb tünelleri temizlenir.
@@ -55,7 +61,7 @@ Node sunucusunun yaptığı her şey Rust'a taşınır. Uygulama kapanınca tele
 | 6 | Stand ekleri | Sayaç, ısı uyarısı ve otomatik bağlanma çalışır |
 | 7 | Paketleme | Tek `.exe` (ve isteğe bağlı kurulum dosyası), README güncel, commit |
 
-Her aşama telefonla gerçek olarak test edilip ayrı commit olarak atılır.
+Fiziksel cihaz testlerinin kapsamı için devir notlarını ve kullanıcı onayını kontrol et.
 
 **Durum:** ✅ Aşama 0 · ✅ Aşama 1 · ✅ Aşama 2 · ✅ Aşama 3 · ✅ Aşama 4 · ✅ Aşama 5 · ✅ Aşama 6 · ✅ Aşama 7
 

@@ -47,6 +47,8 @@ Capone was built for a **Samsung Galaxy A42 5G (SM-A426B)** running Android 12. 
 
 ## Building from source
 
+The [development handoff](DEVIR.en.md) covers release history, the WinGet submission and demo generation.
+
 Install Rust (MSVC toolchain) and Visual Studio C++ Build Tools on Windows. Run these commands from the repository root.
 
 ```powershell

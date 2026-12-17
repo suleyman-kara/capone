@@ -47,6 +47,8 @@ Capone, Android 12 yüklü **Samsung Galaxy A42 5G (SM-A426B)** için geliştiri
 
 ## Kaynaktan derleme
 
+[Geliştirme ve devir notları](DEVIR.md) sürüm geçmişini, WinGet başvurusunu ve demo üretimini kapsar.
+
 Rust (MSVC) ve Visual Studio C++ Build Tools kurulu bir Windows bilgisayarda depo kökünden çalıştır.
 
 ```powershell
